@@ -1,5 +1,5 @@
 ---
-description: Start with Signal. Turns your rough idea into a Signal brief, shows it, then routes it - plan (app-planner), build (signal-core + signal-flutter), check (basic scan).
+description: Start with Signal. Turns your rough idea into a Signal brief, shows it, then routes it - plan (app-planner), design (/signal:design), build (signal-core + signal-flutter), check (/signal:scan).
 argument-hint: <your rough idea, in your own words>
 ---
 
@@ -36,14 +36,16 @@ Use only what the owner wrote. **Never guess.** Anything the message does not sa
 For a **new app** (type `empty`, or no app yet), also fill the app-planner recipe in the format of its `templates/recipe.md`, with every undecided field `OPEN`.
 
 Show the brief (and the recipe) to the owner, then the route you will take in one line, for example
-`Route: app-planner → signal-core + signal-flutter → basic scan`. Ask: **"Is this right? (yes / change something)"** and **stop until the owner says yes.**
+`Route: app-planner → /signal:design → signal-core + signal-flutter → /signal:scan`. Ask: **"Is this right? (yes / change something)"** and **stop until the owner says yes.**
 
 ## 3. Route (only after the owner's yes)
 
 | Mode                           | Next                                                                                                                                                                                         |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plan (new app)                 | Save the recipe, then use the `app-planner` skill. It also needs a DESIGN.md: if there is none, ask the owner for one and stop. Never invent a design. After the plan: build step 1 below.  |
+| Plan (new app)                 | Save the recipe, then use the `app-planner` skill. No DESIGN.md is needed yet: without one, the plan's design section says `OPEN — set by /signal:design`. After the plan: tell the owner to run `/signal:design` (the `app-designer` skill) and stop. Build step 1 starts only after the design step. |
 | Quick fix, Build step, Debug   | Use the `signal-core` skill (and `signal-flutter` when the type is `flutter`) for this one step, with its scope card and its Signal report.                                                    |
 | Release, Audit                 | Use the `signal-core` skill in that mode.                                                                                                                                                    |
+
+The full order for a new app: plan → `/signal:design` → build, one step at a time → `/signal:scan`.
 
 After every build step, run the `basic-scan` skill of this plugin on the project and put its table in the Signal report. One step at a time: wait for the owner before the next step.
