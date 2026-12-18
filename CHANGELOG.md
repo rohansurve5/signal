@@ -2,6 +2,22 @@
 
 All notable changes to Signal. Versions follow [semver](https://semver.org). The top version must match `.claude-plugin/plugin.json` (the validator checks this).
 
+## [1.1.0] - 2026-12-18
+
+A design step between the plan and the build.
+
+### Added
+
+- **`/signal:design`** and the **`app-designer`** skill. After the plan, it offers 2–3 looks from the getdesign.md catalog (or uses the owner's own DESIGN.md), downloads the pick into the owner's app folder at run time, and turns it into a Flutter `design/DESIGN.md`: `ColorScheme` roles for light and dark with 4.5:1 text contrast, a `TextTheme` in sp, spacing and radius constants, 48 dp touch targets, Flutter widgets for each component, and a free font proven to draw ₹. It also writes `design/screens.md`: layout, tokens and the empty / loading / error states for every MVP screen.
+- `scripts/design_tools.py` (`list`, `get`, `font`, `rupee`) and `scripts/check_design.py`, with tests for every check.
+- `tests/test_no_getdesign_files.py`: fails the gate if a getdesign.md file, or one made from it, is ever stored in this plugin (D-022).
+
+### Changed
+
+- **The flow is now plan → `/signal:design` → build → `/signal:scan`.** `/signal:start` routes a new app that way.
+- **app-planner no longer needs a DESIGN.md.** Without one, the plan's design section says `OPEN — set by /signal:design`; `check_plan.py` accepts that line and fails it if a hex colour sneaks in. A design section with neither `**Source:**` nor the OPEN line now fails. The ban on `getdesign` commands inside a plan stays: the design step downloads the file, the plan never carries the command.
+- README: the 4 commands, and the install message asks for simple Hindi.
+
 ## [1.0.0] - 2026-12-18
 
 The first public release.

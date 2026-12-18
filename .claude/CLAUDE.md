@@ -26,7 +26,8 @@
 | `skills/signal-core/templates/`  | Files copied into projects                                              |
 | `skills/signal-core/scripts/`    | detect_project, check_diff, update_dashboard                            |
 | `skills/signal-flutter/`         | Flutter router, references, app templates (verify, guard, release.sh)   |
-| `skills/app-planner/`           | Recipe + DESIGN.md → one app plan (MVP, roadmap, modules); `check_plan` |
+| `skills/app-planner/`           | Recipe (+ DESIGN.md if any) → one app plan (MVP, roadmap, modules); `check_plan` |
+| `skills/app-designer/`          | Plan → Flutter `design/DESIGN.md` + `design/screens.md` in the owner's app; `design_tools`, `check_design` |
 | `skills/setup/`                 | Read-only student laptop check (`check_laptop`) + Marathi ✓ / ✗ screen |
 | `tools/`                         | validate, privacy_scan, verify runner, prove_flutter_templates          |
 | `tests/`                         | unit tests, `fixtures/`, `routing-cases.md`, `routing-cases-flutter.md` |

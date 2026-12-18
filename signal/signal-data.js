@@ -6,7 +6,7 @@
 window.SIGNAL_DATA = {
   "schema": 1,
   "project": "Signal (Builder)",
-  "updated": "2026-11-29T10:43:34+05:30",
+  "updated": "2026-12-18T11:06:38+05:30",
   "journey": {
     "stages": [
       {
@@ -198,19 +198,19 @@ window.SIGNAL_DATA = {
   "alerts": {
     "unpushedCommits": 0,
     "lastFullCheck": {
-      "when": "2026-11-29T10:43:34+05:30",
+      "when": "2026-12-18T11:06:38+05:30",
       "result": "passed",
-      "summary": "validator 23/23 · 347 tests OK · quality bar 0 violations"
+      "summary": "verify: PASSED (validator 27/27, 344 tests OK, quality bar 0 violations); v1.1.0 adds /signal:design"
     },
     "other": [
       "Kotlin template setup (guard, release script, pre-push adapted to Gradle) is Not proven: the proof runner covers Flutter only",
       "The Claude in Chrome extension can't open file:// pages, so dashboard screenshots use headless Chrome",
       "PR Rebase/Squash into uat or production can still add new commits on GitHub (no free setting stops it); the rule says never use them"
     ],
-    "branch": "main",
-    "remote": "origin (branch has no upstream)",
-    "uncommittedFiles": 9,
-    "gitFactsAt": "2026-11-29T10:43:34+05:30"
+    "branch": "development",
+    "remote": "origin/development",
+    "uncommittedFiles": 16,
+    "gitFactsAt": "2026-12-18T11:06:38+05:30"
   },
   "decisions": [
     {

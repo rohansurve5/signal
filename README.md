@@ -18,7 +18,7 @@ Set up my laptop with Signal. Do all of this in this chat, one step at a time:
 2. Run: claude plugin install signal@signal
 3. Run: claude plugin list --json and find the "installPath" of signal@signal.
 4. Read skills/setup/SKILL.md inside that folder and follow it now, in this same chat. Do not ask me to type /reload-plugins or to open a new chat.
-Talk to me in simple Marathi.
+Talk to me in simple Hindi.
 ```
 
 Claude will ask for permission a few times. Click **Yes** each time.
@@ -31,17 +31,18 @@ Right after the install, Signal checks your laptop in the same chat:
    Flutter, Android Studio, the Android SDK, Java, and a phone or a virtual phone.
 2. Signal installs what is missing (Flutter, Android Studio, a virtual phone). It asks you first
    before it accepts any licence or terms.
-3. Everything is explained in simple Marathi. When every row is ✓, you see **"सगळं तयार आहे"** ("all ready").
+3. Claude explains everything in simple Hindi. When every row is ✓, the screen shows **"सगळं तयार आहे"** ("all ready").
 
 To run the check again later, type `/signal:setup` in Claude Code.
 
-## The 3 commands
+## The 4 commands
 
 Open a new Claude Code chat after the install, then type:
 
 | Command                       | What it does                                                                                                   |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `/signal:start <your idea>`   | Rewrites your rough idea as a Signal brief and shows it. After your yes: plan → build one step → basic scan. |
+| `/signal:start <your idea>`   | Rewrites your rough idea as a Signal brief and shows it. After your yes: plan → design → build one step → scan. |
+| `/signal:design`              | After the plan: suggests 2–3 looks from getdesign.md (or uses your own DESIGN.md), turns your pick into a Flutter design and writes design notes for every launch screen. |
 | `/signal:setup`               | Checks your laptop for Flutter + Android and installs what is missing, after your click.                     |
 | `/signal:scan`                | Free basic scan, read-only: flutter analyze, flutter test, the quality bar and a secrets check.              |
 
@@ -73,8 +74,8 @@ Turn on the pre-push check once per clone with `git config core.hooksPath .githo
 
 | Path               | What it is                                                     |
 | ------------------ | -------------------------------------------------------------- |
-| `skills/`          | The Claude Code skills: core rules, Flutter, setup, app planner, basic scan |
-| `commands/`        | The 3 commands: start, setup, scan                             |
+| `skills/`          | The Claude Code skills: core rules, Flutter, setup, app planner, app designer, basic scan |
+| `commands/`        | The 4 commands: start, design, setup, scan                     |
 | `planner/`         | The Claude.ai Planner skill and its ZIP                        |
 | `tools/`           | The skill checker, privacy scan, `verify` runner, ZIP builder   |
 | `tests/`           | Unit tests and routing cases                                   |
