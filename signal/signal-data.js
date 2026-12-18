@@ -6,7 +6,7 @@
 window.SIGNAL_DATA = {
   "schema": 1,
   "project": "Signal (Builder)",
-  "updated": "2026-12-18T11:06:38+05:30",
+  "updated": "2026-12-18T11:45:07+05:30",
   "journey": {
     "stages": [
       {
@@ -196,11 +196,11 @@ window.SIGNAL_DATA = {
     }
   ],
   "alerts": {
-    "unpushedCommits": 0,
+    "unpushedCommits": 3,
     "lastFullCheck": {
-      "when": "2026-12-18T11:06:38+05:30",
+      "when": "2026-12-18T11:45:07+05:30",
       "result": "passed",
-      "summary": "verify: PASSED (validator 27/27, 344 tests OK, quality bar 0 violations); v1.1.0 adds /signal:design"
+      "summary": "verify PASSED: validator 27/27, 371 tests OK, quality bar 0"
     },
     "other": [
       "Kotlin template setup (guard, release script, pre-push adapted to Gradle) is Not proven: the proof runner covers Flutter only",
@@ -209,8 +209,8 @@ window.SIGNAL_DATA = {
     ],
     "branch": "development",
     "remote": "origin/development",
-    "uncommittedFiles": 16,
-    "gitFactsAt": "2026-12-18T11:06:38+05:30"
+    "uncommittedFiles": 0,
+    "gitFactsAt": "2026-12-18T11:45:07+05:30"
   },
   "decisions": [
     {
