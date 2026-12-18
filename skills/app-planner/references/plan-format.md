@@ -29,6 +29,8 @@ line per item the recipe left open, each starting with `OPEN:`. Write "None" if 
 ## 4. Design system — `## Design system` (checked)
 
 - `**Source:** <path or name of the DESIGN.md>`. No getdesign commands.
+- **No DESIGN.md yet:** the section holds the line `OPEN — set by /signal:design` and the painters
+  list only (no token table, no hex, no font). The design step replaces the line with `**Source:**`.
 - `**Font:**` the family and weights from the DESIGN.md, the licence, and the currency-sign check.
 - The token table:
 

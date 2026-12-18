@@ -12,7 +12,8 @@ Checks:
              `Why later:` line, and no MVP screen is in the roadmap
   modules    one row per MVP screen; modules come from the allowed list; kit slugs exist in the
              registry (no registry: every kit cell must be `—`); Covers UI is Yes, Partly or No
-  design     no `getdesign` command (the design comes from the owner's DESIGN.md)
+  design     the Design system section has a `**Source:**` line, or `OPEN — set by /signal:design` and
+             then no hex colour; no `getdesign` command (the design comes from the owner's DESIGN.md)
   policy     no USE_FULL_SCREEN_INTENT or USE_EXACT_ALARM requested; SCHEDULE_EXACT_ALARM only with a
              listed reason screen whose spec names it; health apps carry the declaration note
   tally      the final `Total: N screens ... MVP: M screens` line matches the counts
@@ -34,6 +35,7 @@ MODULES = {"CRUD", "offline", "PIN", "biometric", "AdMob+consent", "billing", "e
 COVERS = {"Yes", "Partly", "No"}
 REQUIRED = ["Design system", "Bottom-nav tab map", "MVP", "Roadmap", "Modules needed",
             "Asset notes", "Open questions"]
+DESIGN_OPEN = "OPEN — set by /signal:design"
 NONE_CELLS = {"—", "-", "none", ""}
 SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)+"
 SCREEN_LINE = re.compile(r"^\s*[-*]\s+(\[MVP\]\s+)?`(" + SLUG + r")`\s+—\s+(.+?)\s+—\s+(.+)$")
@@ -174,6 +176,13 @@ def check(text, registry=None):
         problems.append(f"modules: table must have one row per MVP screen "
                         f"(missing {sorted(set(mvp) - set(row_slugs))}, extra {sorted(set(row_slugs) - set(mvp))})")
 
+    design = find(secs, "Design system")
+    if design is not None:
+        is_open = DESIGN_OPEN in design
+        if not is_open and "**Source:**" not in design:
+            problems.append(f"design: the Design system section needs a **Source:** line or '{DESIGN_OPEN}'")
+        if is_open and re.search(r"#[0-9A-Fa-f]{6}\b", design):
+            problems.append("design: section is OPEN but has a hex colour; colours come from /signal:design")
     if re.search(r"getdesign(@latest)?\s+add\b", text):
         problems.append("design: plan contains a getdesign command; use the owner's DESIGN.md")
     negated = re.compile(r"\b(no|not|never|don't|do not)\b", re.I)

@@ -1,7 +1,7 @@
 ---
 name: app-planner
-description: Turns an app recipe and a DESIGN.md into one app plan file. Lists every screen by phase, a 15-25 screen MVP for the Play launch, a roadmap, and the modules each MVP screen needs.
-argument-hint: <recipe.md> <DESIGN.md> [registry.json] [output folder]
+description: Turns an app recipe (and a DESIGN.md, if there is one) into one app plan file. Lists every screen by phase, a 15-25 screen MVP for the Play launch, a roadmap, and the modules each MVP screen needs.
+argument-hint: <recipe.md> [DESIGN.md] [registry.json] [output folder]
 license: MIT
 ---
 
@@ -17,8 +17,10 @@ Signal Core still applies. This skill only plans; building any screen is a later
 
 1. **The recipe is the truth.** Use only the facts in the recipe file. Anything the recipe does not
    decide goes in the plan's **Open questions** list, marked `OPEN`. Never decide it quietly.
-2. **Design comes from the DESIGN.md the owner chose.** Copy its colour tokens, font and shapes. No
-   `npx getdesign` commands and no brand names that are not in that file.
+2. **Design comes from the owner's DESIGN.md, or waits for the design step.** With a DESIGN.md, copy
+   its colour tokens, font and shapes. Without one, the design section says only
+   `OPEN — set by /signal:design` (no hex, no font). Never a `npx getdesign` command in the plan and no
+   brand names that are not in the DESIGN.md.
 3. **Never invent a kit slug.** A screen kit slug may appear only if it is in the kit's
    `registry.json` exactly, byte for byte. With no registry, every kit cell is `—`.
 4. **MVP is 15 to 25 screens**: only what is needed to launch on Google Play. Each one is marked
@@ -44,17 +46,19 @@ Signal Core still applies. This skill only plans; building any screen is a later
 | Input           | Required | What it is                                                                    |
 | --------------- | -------- | ----------------------------------------------------------------------------- |
 | Recipe file     | Yes      | App type, market, money, modules (format: `templates/recipe.md`)              |
-| DESIGN.md       | Yes      | The design the owner chose (tokens in YAML front matter, rules in the body)   |
+| DESIGN.md       | No       | The design the owner chose. Without one, `/signal:design` sets it after the plan |
 | `registry.json` | No       | The screen kit's registry (`{"screens": [{"slug": ...}]}`). Enables kit slugs |
 | Example plans   | No       | A folder of earlier plans. If given, read its README and 2 plans for tone     |
 | Output folder   | No       | Where the plan goes. Default: `app-plans/` in the current folder              |
 
-If the recipe or the DESIGN.md is missing, **stop and ask**. Do not guess an app from its name.
+If the recipe is missing, **stop and ask**. Do not guess an app from its name. A missing DESIGN.md is
+not a stop: the design step comes after the plan.
 
 ## Step 1: Read
 
 1. Read the recipe. List its facts and its `OPEN` items.
-2. Read the DESIGN.md: colour tokens, typography, rounded corners, spacing, the do's and don'ts.
+2. If there is a DESIGN.md, read it: colour tokens, typography, rounded corners, spacing, the do's and
+   don'ts.
 3. Read `references/plan-format.md` and `references/play-policy.md`.
 4. If a registry is given, load the slugs with
    `python3 <this skill's folder>/scripts/check_plan.py --list-slugs <registry.json>`.
@@ -62,6 +66,9 @@ If the recipe or the DESIGN.md is missing, **stop and ask**. Do not guess an app
    screen's source file and read its top comment before saying it covers a UI.
 
 ## Step 2: Design block
+
+**No DESIGN.md:** write `OPEN — set by /signal:design` under `## Design system`, then only the
+**Painters** bullets below. Skip tokens, font and shapes. **With a DESIGN.md:**
 
 - **Tokens.** Map the DESIGN.md colours onto the plan's token table (`bg`, `surface`, `surfaceAlt`,
   `brand`, `brandDeep`, `accent`, `success`, `warning`, `danger`, `info`, `muted`, `ink`,
@@ -109,11 +116,11 @@ but the screen must be restyled to the chosen DESIGN.md or changed in behaviour;
 2. Report to the owner: the plan's path, the MVP screen names, the roadmap phase titles, the
    modules table, the open questions, and the checker output. Paste the output; never summarise
    it as "passed" without it.
-3. Stop. The owner reviews the plan before any building starts.
+3. Stop. The owner reviews the plan. Next is the design step (`/signal:design`), then building.
 
 ## Red flags (stop and fix)
 
-- A hex, font or brand name that is not in the DESIGN.md.
+- A hex, font or brand name that is not in the DESIGN.md (with no DESIGN.md: any hex or font at all).
 - A kit slug you did not see in the registry output.
 - An OPEN recipe item placed in the MVP.
 - Login, a server or cloud sync in the MVP of an offline-first recipe.

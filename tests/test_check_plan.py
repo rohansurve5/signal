@@ -96,6 +96,16 @@ class CheckPlan(unittest.TestCase):
     def test_getdesign_command_fails(self):
         self.expect(plan().replace("**Source:** DESIGN.md", "npx getdesign@latest add stripe"), "getdesign command")
 
+    def test_open_design_section_passes(self):
+        self.assertEqual(self.problems(plan().replace("**Source:** DESIGN.md", "OPEN — set by /signal:design")), [])
+
+    def test_empty_design_section_fails(self):
+        self.expect(plan().replace("**Source:** DESIGN.md", "Tokens later."), "needs a **Source:** line")
+
+    def test_open_design_section_with_a_hex_fails(self):
+        self.expect(plan().replace("**Source:** DESIGN.md", "OPEN — set by /signal:design\n- brand `#123ABC`"),
+                    "OPEN but has a hex colour")
+
     def test_full_screen_intent_fails(self):
         self.expect(plan().replace("- painted", "- Request USE_FULL_SCREEN_INTENT for reminders"), "USE_FULL_SCREEN_INTENT")
 
