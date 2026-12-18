@@ -9,6 +9,7 @@ Short, plain data. Write only facts the owner has decided. Anything else is `OPE
 - **Modules:** <from: CRUD, offline, PIN, biometric, AdMob+consent, billing, export, backup, reminders, charts, login>
 - **Languages:** <list, or OPEN>
 - **Login and cloud backup:** <yes / no / OPEN>
+- **Screens asked for:** <the number the owner named, e.g. 8, with their names; or "not named" (then 15-25)>
 
 ## OPEN
 

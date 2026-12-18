@@ -15,7 +15,8 @@ and what is in the full plan. 5 to 10 lines.
 
 ## 2. Recipe facts and Open questions — `## Open questions` (checked)
 
-Start with a short `## Recipe facts` list (copied from the recipe). Then `## Open questions`: one
+Start with a short `## Recipe facts` list (copied from the recipe). If the brief named a screen count,
+add the line `**Screens asked for:** N` (the checker holds the MVP to exactly N). Then `## Open questions`: one
 line per item the recipe left open, each starting with `OPEN:`. Write "None" if there are none.
 
 ## 3. Scope, data and money (only what applies)
@@ -49,7 +50,8 @@ Slug prefix, folder pattern, class pattern, category.
 
 ## 6. Bottom-nav tab map — `## Bottom-nav tab map` (checked)
 
-A table with exactly 5 rows: tab name, painted icon, shell screen slug in backticks.
+A table with 3 to 5 rows: tab name, painted icon, shell screen slug in backticks. A brief of 1 or 2
+screens has no tab bar: write `None.`
 
 ## 7. UX commitments
 
@@ -61,21 +63,23 @@ every screen handles loading, empty, error and success.
 Phase 0 is the scaffold (no slugs). Every later phase lists its screens, one per line:
 
 ```
-- [MVP] `cash-home-dashboard` — Home — today's cash in, cash out and balance, recent entries.
+- [MVP] `cash-home-dashboard` — Home — today's cash in, cash out and balance, recent entries. States: empty (no entries yet, one Add button); loading (skeleton rows); error (could not read the book, Retry).
 - `cash-parties-list` — Parties — customers and suppliers with what each owes.
 ```
 
 - Em dash (—) with a space each side, exactly as above. `[MVP]` goes right after the dash bullet.
+- Every `[MVP]` spec ends with `States:` naming its empty, loading and error states (checked).
 - End each phase with `*Running total: N.*`
 
 ## 9. MVP — `## MVP` (checked)
 
-`Roadmap Phase 1 (launch on Play): N screens.` Then the MVP screens as a numbered list in build
+`Roadmap Phase 1 (launch on Play): N screens.` (N = the count asked for, or 15-25.) Then the MVP screens as a numbered list in build
 order: ``1. `slug` — Screen Name``. Then 2 or 3 lines on what a user can do at launch.
 
 ## 10. Roadmap — `## Roadmap` (checked)
 
-One sub-heading per later phase, then its why-later line and its slugs:
+One sub-heading per later phase, then its why-later line and its slugs (every screen in the MVP: write
+`None.`):
 
 ```
 ### Roadmap Phase 2 — Safety and habits

@@ -1,6 +1,6 @@
 ---
 name: app-planner
-description: Turns an app recipe (and a DESIGN.md, if there is one) into one app plan file. Lists every screen by phase, a 15-25 screen MVP for the Play launch, a roadmap, and the modules each MVP screen needs.
+description: Turns an app recipe (and a DESIGN.md, if any) into one plan file: every screen by phase, the MVP (the count the owner asked for, or 15-25 screens), a roadmap, and each MVP screen's modules.
 argument-hint: <recipe.md> [DESIGN.md] [registry.json] [output folder]
 license: MIT
 ---
@@ -23,10 +23,15 @@ Signal Core still applies. This skill only plans; building any screen is a later
    brand names that are not in the DESIGN.md.
 3. **Never invent a kit slug.** A screen kit slug may appear only if it is in the kit's
    `registry.json` exactly, byte for byte. With no registry, every kit cell is `—`.
-4. **MVP is 15 to 25 screens**: only what is needed to launch on Google Play. Each one is marked
-   `[MVP]` in its phase list.
+4. **MVP size.** If the owner's brief names a screen count ("8 screens"), the MVP is exactly those
+   screens: write `**Screens asked for:** N` under `## Recipe facts` and mark exactly N `[MVP]`. With
+   no count in the brief, the MVP is 15 to 25 screens: only what is needed to launch on Google Play.
+   Each MVP screen's spec ends with `States: empty …; loading …; error …`.
 5. **Respect Play policy.** Follow `references/play-policy.md` for every module the plan uses.
-6. **Plain, simple English.** Short lines. Say what the owner and their customer do and see.
+6. **Plain, simple words.** Talk to the owner in the language they write in (Marathi, Hindi or
+   English; Marathi and Hindi keep the English tech words people say). The plan file stays in
+   English so the checker and the build can read it. Short lines. Say what the owner and their
+   customer do and see.
 7. **One file out.** Write only the plan file (and nothing in any app repo). Then run the checker.
 
 ## Files in this skill
@@ -56,7 +61,8 @@ not a stop: the design step comes after the plan.
 
 ## Step 1: Read
 
-1. Read the recipe. List its facts and its `OPEN` items.
+1. Read the recipe. List its facts and its `OPEN` items. If it names a screen count, that count and
+   those screens are the MVP (rule 4).
 2. If there is a DESIGN.md, read it: colour tokens, typography, rounded corners, spacing, the do's and
    don'ts.
 3. Read `references/plan-format.md` and `references/play-policy.md`.
@@ -83,14 +89,16 @@ not a stop: the design step comes after the plan.
 
 - Pick a short slug prefix for the app (`cash-`, `inv-`...). Slug: `<prefix>-<flow>-<name>`,
   lowercase, hyphens only.
-- Write the 5-tab bottom-nav map first. Every tab shell is a screen in the list.
+- Write the bottom-nav map first: 3 to 5 tabs (a 1-2 screen app has none: write `None.`). Every tab
+  shell is a screen in the list.
 - List **every** screen the app will need over time, grouped in numbered phases, one line each:
   ``- `slug` — Screen Name — one-line spec``. Keep a running total after each phase.
 - A real app plan lists what the app needs. It does not pad to a target count.
 
 ## Step 4: MVP and roadmap
 
-- **MVP (15–25 screens).** Keep a screen only if launch fails without it: the core loop, the
+- **MVP (the count the brief asked for, else 15–25 screens).** With a count, those are the MVP; put
+  any extra screen the owner named for later into the roadmap. Without one, keep a screen only if launch fails without it: the core loop, the
   recipe's money model, what Play requires (privacy policy link, ad consent entry, data deletion
   path where it applies), and the recipe's security modules. Mark each one `[MVP]` in its phase line.
 - **Roadmap.** Group every other screen as `Roadmap Phase 2`, `Roadmap Phase 3`... Each group gets a
@@ -112,7 +120,7 @@ but the screen must be restyled to the chosen DESIGN.md or changed in behaviour;
 ## Step 6: Check, then report
 
 1. Run: `python3 <this skill's folder>/scripts/check_plan.py <plan.md> --registry <registry.json>`
-   (leave out `--registry` if there is none). Fix the plan until it prints `check_plan: PASSED`.
+   (leave out `--registry` if there is none; add `--screens N` when the brief named a count). Fix the plan until it prints `check_plan: PASSED`.
 2. Report to the owner: the plan's path, the MVP screen names, the roadmap phase titles, the
    modules table, the open questions, and the checker output. Paste the output; never summarise
    it as "passed" without it.
@@ -128,4 +136,7 @@ but the screen must be restyled to the chosen DESIGN.md or changed in behaviour;
 - `SCHEDULE_EXACT_ALARM` without the user's grant and an in-app reason screen (see
   `references/play-policy.md`). A simple daily reminder stays inexact.
 - A health or fitness app with no Health apps declaration note.
-- More than 25 MVP screens. Cut until launch still works; move the rest to the roadmap.
+- More than 25 MVP screens with no count in the brief. Cut until launch still works; move the rest to
+  the roadmap.
+- An MVP count that differs from the count the owner asked for. Ask; never change it quietly.
+- An MVP screen without its empty, loading and error states.

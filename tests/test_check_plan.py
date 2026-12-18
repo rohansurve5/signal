@@ -15,24 +15,24 @@ SCRIPT = os.path.join(ROOT, "skills", "app-planner", "scripts", "check_plan.py")
 REGISTRY = {"kit-passcode", "kit-history", "kit-settings"}
 
 
-def plan(mvp=16, later=4, title="# App Plan: Demo Book (a simple cash book)"):
+def plan(mvp=16, later=4, title="# App Plan: Demo Book (a simple cash book)", asked=None, tabs=5):
     """A small valid plan: `mvp` screens marked [MVP] and `later` roadmap screens."""
     m = [f"demo-core-s{i}" for i in range(mvp)]
     r = [f"demo-later-s{i}" for i in range(later)]
-    tabs = m[:5]
+    tabs = m[:tabs]
     lines = [title, "", "**Product concept.** A demo.", "", "## Recipe facts", "- Market: test", "",
-             "## Open questions", "- OPEN: languages", "", "## Design system", "**Source:** DESIGN.md", "",
+             "## Open questions", "- OPEN: languages", ""] + ([f"**Screens asked for:** {asked}", ""] if asked is not None else []) + [ "## Design system", "**Source:** DESIGN.md", "",
              "## Bottom-nav tab map", "", "| Tab | Icon | Shell |", "|---|---|---|"]
     lines += [f"| T{i} | dot | `{s}` |" for i, s in enumerate(tabs)]
     lines += ["", "## Phase 0: Scaffold", "", "No slugs.", "", "## Phase 1: Core", ""]
-    lines += [f"- [MVP] `{s}` — Screen {s} — does one thing." for s in m]
+    lines += [f"- [MVP] `{s}` — Screen {s} — does one thing. States: empty, loading, error." for s in m]
     lines += ["", "*Running total: x.*", "", "## Phase 2: Later", ""]
     lines += [f"- `{s}` — Screen {s} — later thing." for s in r]
     lines += ["", "## MVP", ""] + [f"{i + 1}. `{s}` — Screen" for i, s in enumerate(m)]
-    lines += ["", "## Roadmap", "", "### Roadmap Phase 2 — Later things", "Why later: not needed to launch.",
-              "- " + ", ".join(f"`{s}`" for s in r), "", "## Modules needed", "",
+    lines += ["", "## Roadmap", ""] + (["### Roadmap Phase 2 — Later things", "Why later: not needed to launch.",
+              "- " + ", ".join(f"`{s}`" for s in r)] if r else ["None."]) + ["", "## Modules needed", "",
               "| Screen | Modules | Kit screen | Covers UI? | Notes |", "|---|---|---|---|---|"]
-    lines += [f"| `{m[0]}` | PIN, biometric | `kit-passcode` | Partly | restyle |"]
+    lines += [f"| `{m[0]}` | PIN, biometric | `kit-passcode` | Partly | restyle |"] if m else []
     lines += [f"| `{s}` | CRUD, offline | — | No | new |" for s in m[1:]]
     lines += ["", "## Asset notes", "- painted", "", f"**Total: {mvp + later} screens across 2 phases. MVP: {mvp} screens.**"]
     return "\n".join(lines) + "\n"
@@ -84,8 +84,52 @@ class CheckPlan(unittest.TestCase):
     def test_mvp_list_must_match_marks(self):
         self.expect(plan().replace("1. `demo-core-s0` — Screen", "1. Screen"), "MVP list does not match")
 
-    def test_four_tabs_fail(self):
-        self.expect(plan().replace("| T4 | dot | `demo-core-s4` |\n", ""), "tab map has 4 rows")
+    def test_four_tabs_pass(self):
+        self.assertEqual(self.problems(plan(tabs=4)), [])
+
+    def test_two_tabs_fail(self):
+        self.expect(plan(tabs=2), "tab map has 2 rows (need 3-5)")
+
+    def test_six_tabs_fail(self):
+        self.expect(plan(tabs=6), "tab map has 6 rows")
+
+    # The count the owner asked for in the brief replaces 15-25.
+    def test_eight_screen_brief_passes(self):
+        self.assertEqual(self.problems(plan(mvp=8, later=3, asked=8, tabs=4)), [])
+
+    def test_eight_screen_brief_with_no_later_screens_passes(self):
+        self.assertEqual(self.problems(plan(mvp=8, later=0, asked=8, tabs=4)), [])
+
+    def test_eight_screens_without_a_brief_count_fail(self):
+        self.expect(plan(mvp=8, later=3, tabs=4), "mvp: 8 screens marked [MVP] (need 15-25")
+
+    def test_brief_count_mismatch_fails(self):
+        self.expect(plan(mvp=9, later=2, asked=8, tabs=4), "9 screens marked [MVP] but the brief asked for 8")
+
+    def test_cli_count_disagrees_with_plan_fails(self):
+        found = cp.check(plan(mvp=8, later=0, asked=8, tabs=4), REGISTRY, screens_arg=10)[0]
+        self.assertTrue(any("the brief asked for 10 screens but the plan says 8" in p for p in found), found)
+
+    def test_cli_count_alone_is_used(self):
+        self.assertEqual(cp.check(plan(mvp=8, later=0, tabs=4), REGISTRY, screens_arg=8)[0], [])
+
+    def test_zero_screens_fail(self):
+        found = self.problems(plan(mvp=0, later=0, asked=8, tabs=0))
+        self.assertTrue(any("plan lists 0 screens" in p for p in found), found)
+        self.assertTrue(any("0 screens marked [MVP] but the brief asked for 8" in p for p in found), found)
+
+    def test_one_screen_brief_needs_no_tabs(self):
+        self.assertEqual(self.problems(plan(mvp=1, later=0, asked=1, tabs=0)), [])
+
+    def test_mvp_screen_without_states_fails(self):
+        text = plan().replace("demo-core-s2 — does one thing. States: empty, loading, error.",
+                              "demo-core-s2 — does one thing.")
+        self.expect(text, "`demo-core-s2` spec does not name its empty, loading, error state(s)")
+
+    def test_mvp_screen_missing_one_state_fails(self):
+        text = plan().replace("demo-core-s2 — does one thing. States: empty, loading, error.",
+                              "demo-core-s2 — does one thing. States: empty, error.")
+        self.expect(text, "`demo-core-s2` spec does not name its loading state(s)")
 
     def test_bad_screen_line(self):
         self.expect(plan().replace("— Screen demo-core-s2 — does one thing.", ": no dashes"), "bad line format")
@@ -151,6 +195,11 @@ class Cli(unittest.TestCase):
             self.assertIn("check_plan: PASSED", ok.stdout)
             self.assertEqual(run(bad, "--registry", reg).returncode, 1)
             self.assertEqual(run("--list-slugs", reg).stdout.split(), sorted(REGISTRY))
+            eight = write(tmp, "eight.md", plan(mvp=8, later=3, tabs=4))
+            res = run(eight, "--registry", reg, "--screens", "8")
+            self.assertEqual(res.returncode, 0, res.stdout)
+            self.assertIn("8 MVP (asked for 8)", res.stdout)
+            self.assertEqual(run(eight, "--registry", reg, "--screens", "9").returncode, 1)
 
 
 if __name__ == "__main__":
