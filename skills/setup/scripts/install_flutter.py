@@ -28,6 +28,11 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import downloads  # sibling script: resumable download, retries, log
+try:
+    from lang import T  # sibling script: the student's language (mr / hi / en)
+except ImportError:  # the undo copy in ~/signal-setup runs alone (only --undo, which prints English)
+    def T(mr, hi, en):
+        return en
 
 RELEASES = os.environ.get("SIGNAL_FLUTTER_RELEASES",
                           "https://storage.googleapis.com/flutter_infra_release/releases/releases_macos.json")
@@ -56,11 +61,14 @@ def block():
 
 
 def copy_for_undo():
-    """Put this script in ~/signal-setup so the undo line in the PATH block always works."""
+    """Put this script (and the siblings it imports) in ~/signal-setup so the undo line always works."""
     os.makedirs(out_dir(), exist_ok=True)
     dest = os.path.join(out_dir(), UNDO_COPY)
-    if os.path.abspath(__file__) != os.path.abspath(dest):
-        shutil.copyfile(os.path.abspath(__file__), dest)
+    here = os.path.dirname(os.path.abspath(__file__))
+    for name in (UNDO_COPY, "downloads.py", "lang.py"):  # the copy imports its siblings too
+        src, to = os.path.join(here, name), os.path.join(out_dir(), name)
+        if os.path.exists(src) and os.path.abspath(src) != os.path.abspath(to):
+            shutil.copyfile(src, to)
     return dest
 
 
@@ -178,7 +186,7 @@ def remove_own(path):
 def get_zip(url, want):
     """Resumable download with retries and a log (downloads.py). Returns (path, problem)."""
     dest = os.path.join(out_dir(), "downloads", url.rsplit("/", 1)[-1])
-    return downloads.fetch(url, dest, want, out_dir=out_dir(), label="Flutter download करतोय…",
+    return downloads.fetch(url, dest, want, out_dir=out_dir(), label=T("Flutter download करतोय…", "Flutter download कर रहा हूँ…", "Downloading Flutter…"),
                            tool="flutter", status=status)
 
 
@@ -187,51 +195,72 @@ def get_zip(url, want):
 def install():
     h = home()
     if platform.system() != "Darwin":
-        return stop(STOP, "error", "Flutter install अजून फक्त Mac वर आहे. Windows नंतर येईल.")
+        return stop(STOP, "error", T("Flutter install अजून फक्त Mac वर आहे. Windows नंतर येईल.",
+                                   "Flutter install अभी सिर्फ़ Mac पर है. Windows बाद में आएगा.",
+                                   "Flutter install works only on a Mac for now. Windows is coming later."))
     if " " in h:
-        return stop(STOP, "error", f"तुमच्या user folder च्या नावात space आहे ({h}). Flutter ला space असलेला "
-                                   "path चालत नाही. शिक्षकांना विचारा.")
+        return stop(STOP, "error", T(f"तुमच्या user folder च्या नावात space आहे ({h}). Flutter ला space असलेला "
+                                     "path चालत नाही. शिक्षकांना विचारा.",
+                                     f"आपके user folder के नाम में space है ({h}). Flutter को space वाला "
+                                     "path नहीं चलता. शिक्षक से पूछिए.",
+                                     f"Your user folder name has a space in it ({h}). Flutter does not work "
+                                     "with a path that has a space. Ask your teacher."))
     target = os.path.join(h, "develop", "flutter")
     if os.path.lexists(target):
-        return stop(EXISTS, "error", f"{target} आधीच आहे. मी त्याला हात लावणार नाही. काय करायचं ते सांगा.")
+        return stop(EXISTS, "error", T(f"{target} आधीच आहे. मी त्याला हात लावणार नाही. काय करायचं ते सांगा.",
+                                     f"{target} पहले से है. मैं उसे हाथ नहीं लगाऊँगा. बताइए क्या करना है.",
+                                     f"{target} is already there. I won't touch it. Tell me what to do."))
     rc, sh = shell_file()
     if not rc:
-        return stop(STOP, "error", f"तुमचा shell ({sh}) अजून support नाही. शिक्षकांना विचारा.")
+        return stop(STOP, "error", T(f"तुमचा shell ({sh}) अजून support नाही. शिक्षकांना विचारा.",
+                                   f"आपका shell ({sh}) अभी support नहीं है. शिक्षक से पूछिए.",
+                                   f"Your shell ({sh}) is not supported yet. Ask your teacher."))
 
-    status("download", "Flutter download करतोय…", 0)
+    status("download", T("Flutter download करतोय…", "Flutter download कर रहा हूँ…", "Downloading Flutter…"), 0)
     try:
         url, want, version = pick_release()
     except (OSError, ValueError, LookupError) as e:
-        return stop(FAILED, "error", f"Flutter ची release list मिळाली नाही (इंटरनेट?). {e}")
+        return stop(FAILED, "error", T(f"Flutter ची release list मिळाली नाही (इंटरनेट?). {e}",
+                                     f"Flutter की release list नहीं मिली (इंटरनेट?). {e}",
+                                     f"Could not get Flutter's release list (internet?). {e}"))
     zpath, problem = get_zip(url, want)
     if not zpath:
-        msg = ("Download केलेली file खराब आहे (checksum जुळत नाही). नंतर पुन्हा प्रयत्न करा."
+        msg = (T("Download केलेली file खराब आहे (checksum जुळत नाही). नंतर पुन्हा प्रयत्न करा.",
+                 "Download की हुई file खराब है (checksum मैच नहीं हो रहा). थोड़ी देर बाद फिर से try कीजिए.",
+                 "The downloaded file is broken (checksum does not match). Please try again later.")
                if problem == "checksum" else
                downloads.fail_message("Flutter", os.path.join(out_dir(), "downloads", url.rsplit("/", 1)[-1])))
         return stop(FAILED, "error", msg)
 
-    status("unzip", "Unzip करतोय…")
+    status("unzip", T("Unzip करतोय…", "Unzip कर रहा हूँ…", "Unzipping…"))
     os.makedirs(os.path.dirname(target), exist_ok=True)
     p = subprocess.run(["/usr/bin/unzip", "-q", "-n", zpath, "-d", os.path.dirname(target)],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     exe = os.path.join(target, "bin", "flutter")
     if p.returncode != 0 or not os.path.exists(exe):
-        return stop(FAILED, "error", "Unzip नीट झालं नाही. " + (p.stdout or "")[-200:])
+        return stop(FAILED, "error", T("Unzip नीट झालं नाही. ", "Unzip ठीक से नहीं हुआ. ", "Unzip did not work. ") + (p.stdout or "")[-200:])
 
-    status("path", f"PATH मध्ये Flutter जोडतोय ({os.path.basename(rc)})…")
+    status("path", T(f"PATH मध्ये Flutter जोडतोय ({os.path.basename(rc)})…",
+                      f"PATH में Flutter जोड़ रहा हूँ ({os.path.basename(rc)})…",
+                      f"Adding Flutter to PATH ({os.path.basename(rc)})…"))
     copy_for_undo()
     added = add_path_block(rc)
 
-    status("firstrun", "Flutter पहिल्यांदा चालवतोय. थोडा वेळ लागेल…")
+    status("firstrun", T("Flutter पहिल्यांदा चालवतोय. थोडा वेळ लागेल…",
+                          "Flutter पहली बार चला रहा हूँ. थोड़ा time लगेगा…",
+                          "Running Flutter for the first time. This takes a while…"))
     env = dict(os.environ, PATH=os.path.join(target, "bin") + os.pathsep + os.environ.get("PATH", ""))
     try:
         fr = subprocess.run([exe, "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, env=env, timeout=1800)
         first = (fr.stdout or "").strip().splitlines()
     except subprocess.TimeoutExpired:
-        return stop(FAILED, "error", "Flutter चा पहिला run 30 मिनिटांत संपला नाही. पुन्हा चालवा.")
+        return stop(FAILED, "error", T("Flutter चा पहिला run 30 मिनिटांत संपला नाही. पुन्हा चालवा.",
+                                     "Flutter का पहला run 30 मिनट में खत्म नहीं हुआ. फिर से चलाइए.",
+                                     "Flutter's first run did not finish in 30 minutes. Run it again."))
     if fr.returncode != 0:
-        return stop(FAILED, "error", "Flutter चा पहिला run नीट झाला नाही. " + "\n".join(first[-3:])[-200:])
+        return stop(FAILED, "error", T("Flutter चा पहिला run नीट झाला नाही. ", "Flutter का पहला run ठीक से नहीं हुआ. ",
+                                     "Flutter's first run did not work. ") + "\n".join(first[-3:])[-200:])
 
     # Checksum was OK and `flutter --version` works: only now remove the downloaded zip (~2 GB).
     remove_own(zpath)
@@ -240,7 +269,9 @@ def install():
     subprocess.run([sys.executable, os.path.join(HERE, "check_laptop.py"), "--out", out_dir()] +
                    (["--owner"] if os.environ.get("SIGNAL_OWNER") else []),
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    status("done", f"Flutter {version} install झालं. नवीन Terminal मध्ये flutter चालेल.", 100)
+    status("done", T(f"Flutter {version} install झालं. नवीन Terminal मध्ये flutter चालेल.",
+                      f"Flutter {version} install हो गया. नए Terminal में flutter चलेगा.",
+                      f"Flutter {version} is installed. flutter works in a new Terminal."), 100)
     print("\n".join(first[:2]))
     print(f"PATH block: {added} in {rc}")
     return OK

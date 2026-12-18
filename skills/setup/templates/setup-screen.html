@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="mr">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,7 +9,10 @@
   Data comes from setup-check.js in the same folder (written by check_laptop.py). The page reloads
   that script every 3 seconds, so a new check shows up by itself. The page never runs anything:
   the licence button only records the student's choice on this page. Claude then asks in chat
-  "card वर accept केलं का?" and runs the accept step only after the student says हो.
+  whether the student accepted on the card, and runs the accept step only after the student says
+  yes (Marathi: हो, Hindi: हाँ).
+  Language: SIGNAL_SETUP.lang is "mr", "hi" or "en" (missing -> "en"). Every piece of page text goes
+  through L(mr, hi, en). Row reasons arrive already translated from Python.
 -->
     <style>
       :root {
@@ -339,36 +342,81 @@
   <body>
     <main>
       <header>
-        <h1>Signal · लॅपटॉप तयारी</h1>
+        <h1 id="title">Signal</h1>
         <span class="muted" id="when"></span>
       </header>
-      <!-- First card: always first, before anything else -->
+      <!-- First card: always first, before anything else. Text is filled by paintStatic(). -->
       <div class="card tip" id="permission">
         <span class="icon">!</span>
         <div>
-          <p class="big">
-            Claude काही वेळा permission मागेल. प्रत्येक वेळी
-            <span class="yes">Yes</span> दाबा.
-          </p>
-          <p class="muted">त्याशिवाय Claude पुढची स्टेप करू शकत नाही.</p>
+          <p class="big" id="perm-big"></p>
+          <p class="muted" id="perm-small"></p>
         </div>
       </div>
-      <div id="app">
-        <div class="card">
-          <p class="lead"><span class="spinner"></span>तुमचा लॅपटॉप तपासतोय…</p>
-          <p class="muted">काहीही बदलत नाही. फक्त बघतोय काय आधीच आहे.</p>
-          <!-- Fresh Mac (NOT TESTED): Apple's command-line tools pop-up -->
-          <p class="note" id="fresh-mac">
-            Mac वर popup आला तर <b>Install</b> दाबा. मग इथे परत या.
-          </p>
-        </div>
-      </div>
+      <div id="app"></div>
     </main>
+    <!-- Loaded once before first paint so the language is known at once. load() below re-reads it every 3 s. -->
+    <script src="setup-check.js"></script>
     <script>
-      var TAG = { ok: "आहे", warning: "लक्ष द्या", missing: "बाकी", skip: "गरज नाही" };
+      // Page language: SIGNAL_SETUP.lang is "mr", "hi" or "en" (missing -> "en").
+      function lang() {
+        var l = window.SIGNAL_SETUP && window.SIGNAL_SETUP.lang;
+        return l === "mr" || l === "hi" ? l : "en";
+      }
+      function L(mr, hi, en) {
+        var l = lang();
+        return l === "mr" ? mr : l === "hi" ? hi : en;
+      }
+      function TAG() {
+        return {
+          ok: L("आहे", "है", "OK"),
+          warning: L("लक्ष द्या", "ध्यान दें", "Check"),
+          missing: L("बाकी", "बाकी", "To do"),
+          skip: L("गरज नाही", "ज़रूरत नहीं", "Not needed"),
+        };
+      }
       var MARK = { ok: "✓", warning: "!", missing: "✗", skip: "–" };
       var last = "";
       var clicked = {};
+      // Text that sits outside #app (title, permission card). Re-applied on every render.
+      function paintStatic() {
+        document.documentElement.lang = lang();
+        document.getElementById("title").textContent = L(
+          "Signal · लॅपटॉप तयारी",
+          "Signal · Laptop तैयारी",
+          "Signal · Laptop setup"
+        );
+        document.getElementById("perm-big").innerHTML = L(
+          'Claude काही वेळा permission मागेल. प्रत्येक वेळी <span class="yes">Yes</span> दाबा.',
+          'Claude कुछ बार permission माँगेगा. हर बार <span class="yes">Yes</span> दबाएँ.',
+          'Claude will ask for permission a few times. Press <span class="yes">Yes</span> each time.'
+        );
+        document.getElementById("perm-small").textContent = L(
+          "त्याशिवाय Claude पुढची स्टेप करू शकत नाही.",
+          "उसके बिना Claude अगली स्टेप नहीं कर सकता.",
+          "Without it, Claude can't do the next step."
+        );
+      }
+      function macPopupNote() {
+        return L(
+          "Mac वर popup आला तर <b>Install</b> दाबा. मग इथे परत या.",
+          "Mac पर popup आए तो <b>Install</b> दबाएँ. फिर यहाँ वापस आएँ.",
+          "If your Mac shows a popup, press <b>Install</b>. Then come back here."
+        );
+      }
+      // Shown until the first setup-check.js arrives.
+      function loadingCard() {
+        var h = '<div class="card"><p class="lead"><span class="spinner"></span>' +
+          L("तुमचा लॅपटॉप तपासतोय…", "आपका laptop check कर रहे हैं…", "Checking your laptop…") + "</p>";
+        h += '<p class="muted">' + L(
+          "काहीही बदलत नाही. फक्त बघतोय काय आधीच आहे.",
+          "कुछ भी नहीं बदल रहे. बस देख रहे हैं कि पहले से क्या है.",
+          "Nothing is changed. We only look at what is already there."
+        ) + "</p>";
+        // Fresh Mac (NOT TESTED): Apple's command-line tools pop-up
+        h += '<p class="note" id="fresh-mac">' + macPopupNote() + "</p>";
+        return h + "</div>";
+      }
       function esc(s) {
         return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
           return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
@@ -385,16 +433,33 @@
           return false;
         }
       }
+      function yourStep() {
+        return L("तुमची स्टेप", "आपकी स्टेप", "Your step");
+      }
+      function acceptBtn() {
+        return L("मी accept करतो", "मैं accept करता हूँ", "I accept");
+      }
+      function backToChatAccept() {
+        return L(
+          'आता chat मध्ये परत जा. Claude विचारेल "card वर accept केलं का?" तिथे <b>हो</b> लिहा.',
+          'अब chat में वापस जाएँ. Claude पूछेगा "card पर accept किया?" वहाँ <b>हाँ</b> लिखें.',
+          'Now go back to the chat. Claude will ask "Did you accept on the card?" Type <b>yes</b> there.'
+        );
+      }
       function licenceCard(r) {
         var ids = (r.pending || []).map(function (p) {
           return p.id;
         });
         var done = wasClicked(ids);
         var h =
-          '<div class="card action" id="licence-card"><div class="step">तुमची स्टेप</div>';
-        h += "<h3>Android licences accept करा</h3>";
+          '<div class="card action" id="licence-card"><div class="step">' + yourStep() + "</div>";
+        h += "<h3>" + L("Android licences accept करा", "Android licences accept करें", "Accept the Android licences") + "</h3>";
         h +=
-          '<p style="margin:0">Android वापरायला Google च्या या licences accept कराव्या लागतात. आधी वाचा, मग बटन दाबा.</p><ul class="lic">';
+          '<p style="margin:0">' + L(
+            "Android वापरायला Google च्या या licences accept कराव्या लागतात. आधी वाचा, मग बटन दाबा.",
+            "Android इस्तेमाल करने के लिए Google की ये licences accept करनी होंगी. पहले पढ़ें, फिर बटन दबाएँ.",
+            "To use Android you must accept these Google licences. Read them first, then press the button."
+          ) + '</p><ul class="lic">';
         (r.pending || []).forEach(function (p) {
           h +=
             "<li><code>" +
@@ -403,7 +468,7 @@
             (p.file
               ? '<a href="' +
                 esc(p.file) +
-                '" target="_blank">पूर्ण text वाचा ↗</a>'
+                '" target="_blank">' + L("पूर्ण text वाचा ↗", "पूरा text पढ़ें ↗", "Read the full text ↗") + "</a>"
               : "") +
             "</li>";
         });
@@ -412,78 +477,129 @@
           '<button class="big-btn" id="accept-btn" type="button"' +
           (done ? " disabled" : "") +
           ">" +
-          (done ? "✓ तुम्ही accept केलं" : "मी accept करतो") +
+          (done ? L("✓ तुम्ही accept केलं", "✓ आपने accept कर दिया", "✓ You accepted") : acceptBtn()) +
           "</button>";
-        if (done)
-          h +=
-            '<p class="after">आता chat मध्ये परत जा. Claude विचारेल "card वर accept केलं का?" तिथे <b>हो</b> लिहा.</p>';
+        if (done) h += '<p class="after">' + backToChatAccept() + "</p>";
         else
           h +=
-            '<p class="muted" style="margin:10px 0 0;text-align:center">बटन दाबलं नाही तर काहीही होणार नाही.</p>';
+            '<p class="muted" style="margin:10px 0 0;text-align:center">' + L(
+              "बटन दाबलं नाही तर काहीही होणार नाही.",
+              "बटन नहीं दबाया तो कुछ नहीं होगा.",
+              "Nothing happens until you press the button."
+            ) + "</p>";
         return h + "</div>";
       }
-      var STEPS = {
-        flutter: [["download", "Download"], ["checksum", "File बरोबर आहे का ते तपासणं"], ["unzip", "Unzip"],
-          ["path", "PATH मध्ये जोडणं"], ["firstrun", "पहिला run (थोडा वेळ लागेल)"], ["done", "झालं"]],
-        studio: [["download", "Download (1.5 GB)"], ["checksum", "File बरोबर आहे का ते तपासणं"],
-          ["copy", "Applications मध्ये copy"], ["verify", "App नीट आहे का ते तपासणं"],
-          ["wizard", "Setup Wizard (तुमचे clicks)"], ["cmdline", "Command-line Tools"], ["done", "झालं"]],
-      };
-      STEPS.emulator = [["find", "योग्य image शोधणं"], ["download", "Image download (2–3 GB)"],
-        ["create", "Virtual phone बनवणं"], ["boot", "पहिल्यांदा चालू करणं"], ["done", "झालं"]];
-      var NAMES = { flutter: "Flutter", studio: "Android Studio", emulator: "Virtual phone" };
-      var PHONE_STEPS = [
-        "Phone वर <b>Settings</b> उघडा → <b>About phone</b>.",
-        "<b>Build number</b> वर 7 वेळा tap करा. 'You are now a developer' दिसेल. (काही phones मध्ये: Software information → Build number.)",
-        "मागे या → <b>System</b> → <b>Developer options</b> उघडा.",
-        "<b>USB debugging</b> चालू करा.",
-        "Cable ने phone लॅपटॉपला लावा.",
-        "Phone वर 'Allow USB debugging?' येईल: <b>Always allow</b> वर tick करा आणि <b>Allow</b> दाबा.",
-        "झालं! आता chat मध्ये Claude ला <b>झालं</b> सांगा. Claude phone तपासेल.",
-      ];
+      function STEPS() {
+        var check = ["checksum", L("File बरोबर आहे का ते तपासणं", "File सही है या नहीं, check करना", "Checking the file")];
+        var done = ["done", L("झालं", "हो गया", "Done")];
+        var path = ["path", L("PATH मध्ये जोडणं", "PATH में जोड़ना", "Adding to PATH")];
+        return {
+          flutter: [["download", "Download"], check, ["unzip", "Unzip"], path,
+            ["firstrun", L("पहिला run (थोडा वेळ लागेल)", "पहला run (थोड़ा समय लगेगा)", "First run (takes a while)")], done],
+          node: [["download", "Download"], check, ["unzip", "Unzip"], path, done],
+          studio: [["download", "Download (1.5 GB)"], check,
+            ["copy", L("Applications मध्ये copy", "Applications में copy", "Copy to Applications")],
+            ["verify", L("App नीट आहे का ते तपासणं", "App ठीक है या नहीं, check करना", "Checking the app")],
+            ["wizard", L("Setup Wizard (तुमचे clicks)", "Setup Wizard (आपके clicks)", "Setup Wizard (your clicks)")],
+            ["cmdline", "Command-line Tools"], done],
+          emulator: [["find", L("योग्य image शोधणं", "सही image ढूँढना", "Finding the right image")],
+            ["download", "Image download (2–3 GB)"],
+            ["create", L("Virtual phone बनवणं", "Virtual phone बनाना", "Creating the virtual phone")],
+            ["boot", L("पहिल्यांदा चालू करणं", "पहली बार चालू करना", "Starting it the first time")], done],
+        };
+      }
+      var NAMES = { flutter: "Flutter", node: "Node.js", studio: "Android Studio", emulator: "Virtual phone" };
+      function PHONE_STEPS() {
+        return [
+          L("Phone वर <b>Settings</b> उघडा → <b>About phone</b>.",
+            "Phone पर <b>Settings</b> खोलें → <b>About phone</b>.",
+            "On your phone, open <b>Settings</b> → <b>About phone</b>."),
+          L("<b>Build number</b> वर 7 वेळा tap करा. 'You are now a developer' दिसेल. (काही phones मध्ये: Software information → Build number.)",
+            "<b>Build number</b> पर 7 बार tap करें. 'You are now a developer' दिखेगा. (कुछ phones में: Software information → Build number.)",
+            "Tap <b>Build number</b> 7 times. You will see 'You are now a developer'. (On some phones: Software information → Build number.)"),
+          L("मागे या → <b>System</b> → <b>Developer options</b> उघडा.",
+            "वापस जाएँ → <b>System</b> → <b>Developer options</b> खोलें.",
+            "Go back → <b>System</b> → open <b>Developer options</b>."),
+          L("<b>USB debugging</b> चालू करा.", "<b>USB debugging</b> चालू करें.", "Turn on <b>USB debugging</b>."),
+          L("Cable ने phone लॅपटॉपला लावा.", "Cable से phone को laptop से जोड़ें.", "Connect the phone to the laptop with a cable."),
+          L("Phone वर 'Allow USB debugging?' येईल: <b>Always allow</b> वर tick करा आणि <b>Allow</b> दाबा.",
+            "Phone पर 'Allow USB debugging?' आएगा: <b>Always allow</b> पर tick करें और <b>Allow</b> दबाएँ.",
+            "Your phone will show 'Allow USB debugging?': tick <b>Always allow</b> and press <b>Allow</b>."),
+          L("झालं! आता chat मध्ये Claude ला <b>झालं</b> सांगा. Claude phone तपासेल.",
+            "हो गया! अब chat में Claude को <b>हो गया</b> बताएँ. Claude phone check करेगा.",
+            "Done! Now type <b>done</b> in the chat. Claude will check the phone."),
+        ];
+      }
+      function nextStepBtn() {
+        return L("झालं → पुढची स्टेप", "हो गया → अगली स्टेप", "Done → next step");
+      }
       var phoneAt = 0;
       try { phoneAt = parseInt(localStorage.getItem("signal-phone-step") || "0", 10) || 0; } catch (e) {}
       function phoneCard(r) {
-        var i = Math.min(phoneAt, PHONE_STEPS.length - 1);
-        var h = '<div class="card action" id="phone-card"><div class="step">तुमची स्टेप · ' + (i + 1) + " / " + PHONE_STEPS.length + "</div>";
-        h += "<h3>Android phone जोडा</h3><p style=\"margin:0;font-size:18px\">" + PHONE_STEPS[i] + "</p>";
-        if (i < PHONE_STEPS.length - 1) h += '<button class="big-btn" id="phone-next" type="button">झालं → पुढची स्टेप</button>';
+        var steps = PHONE_STEPS();
+        var i = Math.min(phoneAt, steps.length - 1);
+        var h = '<div class="card action" id="phone-card"><div class="step">' + yourStep() + " · " + (i + 1) + " / " + steps.length + "</div>";
+        h += "<h3>" + L("Android phone जोडा", "Android phone जोड़ें", "Connect your Android phone") + "</h3><p style=\"margin:0;font-size:18px\">" + steps[i] + "</p>";
+        if (i < steps.length - 1) h += '<button class="big-btn" id="phone-next" type="button">' + nextStepBtn() + "</button>";
         else if (r.reason) h += '<p class="err">' + esc(r.reason) + "</p>";
         return h + "</div>";
       }
       function doneCard(d) {
         var h = '<div class="card" style="text-align:center;padding:28px 18px" id="all-done">';
         h += '<div style="width:76px;height:76px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:40px;background:var(--ok-bg);color:var(--ok)">✓</div>';
-        h += '<h3 style="font-size:30px;margin:0 0 6px">सगळं तयार आहे</h3>';
-        h += '<p class="muted" style="margin:0">तुमचा लॅपटॉप Flutter ॲप बनवायला तयार आहे' + (d.phone === "yes" ? ": तुमचा phone जोडलेला आहे." : ": virtual phone चालू होऊन पाहिला.") + "</p>";
+        h += '<h3 style="font-size:30px;margin:0 0 6px">' + L("सगळं तयार आहे", "सब तैयार है", "All ready") + "</h3>";
+        h += '<p class="muted" style="margin:0">' +
+          L("तुमचा लॅपटॉप Flutter ॲप बनवायला तयार आहे", "आपका laptop Flutter app बनाने के लिए तैयार है", "Your laptop is ready to build Flutter apps") +
+          (d.phone === "yes"
+            ? L(": तुमचा phone जोडलेला आहे.", ": आपका phone जुड़ा हुआ है.", ": your phone is connected.")
+            : L(": virtual phone चालू होऊन पाहिला.", ": virtual phone चालू करके देख लिया.", ": the virtual phone started and works.")) + "</p>";
         if ((d.doctor || []).length)
           h += '<pre style="text-align:left;background:var(--plan-bg);border-radius:10px;padding:12px 14px;font:13px/1.6 ui-monospace,Menlo,monospace;overflow-x:auto;margin:16px 0 0">' + d.doctor.map(esc).join("\n") + "</pre>";
         return h + "</div>";
       }
-      var WIZARD = [
-        "Android Studio उघडेल. 'Import settings' विचारलं तर <b>Do not import</b> निवडा आणि <b>OK</b> दाबा.",
-        "Google ला usage data पाठवायचा का असं विचारलं तर <b>Don't send</b> दाबा.",
-        "Welcome screen: <b>Next</b> दाबा.",
-        "Install Type: <b>Standard</b> निवडा, मग <b>Next</b>.",
-        "Verify Settings: <b>Next</b> दाबा.",
-        "License Agreement: डावीकडची प्रत्येक licence निवडा आणि <b>Accept</b> दाबा. मग <b>Finish</b>.",
-        "Download होईपर्यंत थांबा (10–20 मिनिटं). मग <b>Finish</b> दाबा.",
-        "झालं! आता chat मध्ये Claude ला <b>झालं</b> सांगा.",
-      ];
+      function WIZARD() {
+        return [
+          L("Android Studio उघडेल. 'Import settings' विचारलं तर <b>Do not import</b> निवडा आणि <b>OK</b> दाबा.",
+            "Android Studio खुलेगा. 'Import settings' पूछे तो <b>Do not import</b> चुनें और <b>OK</b> दबाएँ.",
+            "Android Studio will open. If it asks about 'Import settings', choose <b>Do not import</b> and press <b>OK</b>."),
+          L("Google ला usage data पाठवायचा का असं विचारलं तर <b>Don't send</b> दाबा.",
+            "Google को usage data भेजना है या नहीं, ये पूछे तो <b>Don't send</b> दबाएँ.",
+            "If it asks to send usage data to Google, press <b>Don't send</b>."),
+          L("Welcome screen: <b>Next</b> दाबा.", "Welcome screen: <b>Next</b> दबाएँ.", "Welcome screen: press <b>Next</b>."),
+          L("Install Type: <b>Standard</b> निवडा, मग <b>Next</b>.",
+            "Install Type: <b>Standard</b> चुनें, फिर <b>Next</b>.",
+            "Install Type: choose <b>Standard</b>, then <b>Next</b>."),
+          L("Verify Settings: <b>Next</b> दाबा.", "Verify Settings: <b>Next</b> दबाएँ.", "Verify Settings: press <b>Next</b>."),
+          L("License Agreement: डावीकडची प्रत्येक licence निवडा आणि <b>Accept</b> दाबा. मग <b>Finish</b>.",
+            "License Agreement: बाईं तरफ़ की हर licence चुनें और <b>Accept</b> दबाएँ. फिर <b>Finish</b>.",
+            "License Agreement: select each licence on the left and press <b>Accept</b>. Then <b>Finish</b>."),
+          L("Download होईपर्यंत थांबा (10–20 मिनिटं). मग <b>Finish</b> दाबा.",
+            "Download पूरा होने तक रुकें (10–20 मिनट). फिर <b>Finish</b> दबाएँ.",
+            "Wait for the download to finish (10–20 minutes). Then press <b>Finish</b>."),
+          L("झालं! आता chat मध्ये Claude ला <b>झालं</b> सांगा.",
+            "हो गया! अब chat में Claude को <b>हो गया</b> बताएँ.",
+            "Done! Now type <b>done</b> in the chat."),
+        ];
+      }
       var wizardAt = 0;
       try { wizardAt = parseInt(localStorage.getItem("signal-wizard-step") || "0", 10) || 0; } catch (e) {}
       function wizardCard() {
-        var i = Math.min(wizardAt, WIZARD.length - 1);
-        var h = '<div class="card action" id="wizard-card"><div class="step">तुमची स्टेप · ' + (i + 1) + " / " + WIZARD.length + "</div>";
-        h += "<h3>Android Studio Setup Wizard</h3><p style=\"margin:0;font-size:18px\">" + WIZARD[i] + "</p>";
-        if (i < WIZARD.length - 1) h += '<button class="big-btn" id="wizard-next" type="button">झालं → पुढची स्टेप</button>';
-        h += '<p class="muted" style="margin:10px 0 0;text-align:center">एका वेळी एक click. Mac ने password मागितला तर तो फक्त त्या window मध्ये टाका.</p>';
+        var steps = WIZARD();
+        var i = Math.min(wizardAt, steps.length - 1);
+        var h = '<div class="card action" id="wizard-card"><div class="step">' + yourStep() + " · " + (i + 1) + " / " + steps.length + "</div>";
+        h += "<h3>Android Studio Setup Wizard</h3><p style=\"margin:0;font-size:18px\">" + steps[i] + "</p>";
+        if (i < steps.length - 1) h += '<button class="big-btn" id="wizard-next" type="button">' + nextStepBtn() + "</button>";
+        h += '<p class="muted" style="margin:10px 0 0;text-align:center">' + L(
+          "एका वेळी एक click. Mac ने password मागितला तर तो फक्त त्या window मध्ये टाका.",
+          "एक बार में एक click. Mac password माँगे तो उसे सिर्फ़ उसी window में डालें.",
+          "One click at a time. If your Mac asks for a password, type it only in that window."
+        ) + "</p>";
         return h + "</div>";
       }
       function choiceCard(id, title, text, yes, no, after) {
         var picked = null;
         try { picked = localStorage.getItem("signal-" + id); } catch (e) {}
-        var h = '<div class="card action" id="' + id + '-card"><div class="step">तुमची स्टेप</div><h3>' + title + "</h3>";
+        var h = '<div class="card action" id="' + id + '-card"><div class="step">' + yourStep() + "</div><h3>" + title + "</h3>";
         h += '<p style="margin:0">' + text + "</p>";
         if (picked) h += '<p class="after">' + after.replace("{x}", picked === "yes" ? yes : no) + "</p>";
         else {
@@ -493,11 +609,14 @@
         return h + "</div>";
       }
       function installCard(ins) {
-        var steps = STEPS[ins.tool] || STEPS.flutter;
+        var all = STEPS();
+        var steps = all[ins.tool] || all.flutter;
         var name = NAMES[ins.tool] || "Flutter";
         var at = steps.map(function (s) { return s[0]; }).indexOf(ins.stage);
-        var h = '<div class="card action" id="install-card"><div class="step">Install स्टेप</div>';
-        h += "<h3>" + (ins.stage === "done" ? name + " install झालं ✓" : name + " install करतोय…") + "</h3>";
+        var h = '<div class="card action" id="install-card"><div class="step">' + L("Install स्टेप", "Install स्टेप", "Install step") + "</div>";
+        h += "<h3>" + (ins.stage === "done"
+          ? L(name + " install झालं ✓", name + " install हो गया ✓", name + " installed ✓")
+          : L(name + " install करतोय…", name + " install कर रहे हैं…", "Installing " + name + "…")) + "</h3>";
         h += '<p style="margin:0">' + esc(ins.message || "") + "</p>";
         h += '<ul class="steps">';
         steps.forEach(function (s, i) {
@@ -510,15 +629,21 @@
         });
         h += "</ul>";
         if (ins.error) h += '<p class="err">' + esc(ins.message) + "</p>";
-        else if (ins.stage !== "done") h += '<p class="muted" style="margin:10px 0 0">लॅपटॉप चालू ठेवा, इंटरनेट चालू ठेवा, Claude Code बंद करू नका. कुठेही type करायची गरज नाही.</p>';
+        else if (ins.stage !== "done") h += '<p class="muted" style="margin:10px 0 0">' + L(
+          "लॅपटॉप चालू ठेवा, इंटरनेट चालू ठेवा, Claude Code बंद करू नका. कुठेही type करायची गरज नाही.",
+          "Laptop चालू रखें, internet चालू रखें, Claude Code बंद न करें. कहीं भी type करने की ज़रूरत नहीं.",
+          "Keep the laptop on and the internet on. Don't close Claude Code. You don't need to type anything."
+        ) + "</p>";
         return h + "</div>";
       }
       function render(d, force) {
         var k = JSON.stringify(d);
         if (k === last && !force) return;
         last = k;
+        paintStatic();
         var c = d.counts || {};
         var rows = d.rows || [];
+        var tag = TAG();
         var html = "";
         var lic = rows.filter(function (r) {
           return (
@@ -528,14 +653,29 @@
           );
         })[0];
         if ((d.ask || []).indexOf("phone") >= 0)
-          html += choiceCard("phone", "तुमच्याकडे Android phone आहे का?",
-            "Phone असेल तर app phone वर चालवू: लॅपटॉपवर कमी जागा लागते (14 GB). नसेल तर virtual phone (emulator) वापरू: 22 GB लागते.",
-            "हो, Android phone आहे", "नाही", "तुम्ही निवडलं: <b>{x}</b>. आता chat मध्ये Claude ला तेच सांगा.");
+          html += choiceCard("phone",
+            L("तुमच्याकडे Android phone आहे का?", "क्या आपके पास Android phone है?", "Do you have an Android phone?"),
+            L("Phone असेल तर app phone वर चालवू: लॅपटॉपवर कमी जागा लागते (14 GB). नसेल तर virtual phone (emulator) वापरू: 22 GB लागते.",
+              "Phone है तो app phone पर चलाएँगे: laptop पर कम जगह लगती है (14 GB). नहीं है तो virtual phone (emulator) इस्तेमाल करेंगे: 22 GB लगती है.",
+              "If you have one, we run the app on your phone: it needs less laptop space (14 GB). If not, we use a virtual phone (emulator): it needs 22 GB."),
+            L("हो, Android phone आहे", "हाँ, Android phone है", "Yes, I have an Android phone"),
+            L("नाही", "नहीं", "No"),
+            L("तुम्ही निवडलं: <b>{x}</b>. आता chat मध्ये Claude ला तेच सांगा.",
+              "आपने चुना: <b>{x}</b>. अब chat में Claude को यही बताएँ.",
+              "You picked: <b>{x}</b>. Now tell Claude the same in the chat."));
         var studioRow = rows.filter(function (r) { return r.id === "studio"; })[0];
-        if (studioRow && studioRow.status === "missing" && !d.install && d.os === "mac")
-          html += choiceCard("terms-studio", "Android Studio च्या अटी accept करा",
-            'Download करण्याआधी Google च्या अटी accept कराव्या लागतात. <a href="https://developer.android.com/studio/terms" target="_blank" style="color:var(--accent)">पूर्ण अटी वाचा ↗</a>',
-            "मी accept करतो", "", "✓ तुम्ही accept केलं. आता chat मध्ये Claude विचारेल \"card वर accept केलं का?\" तिथे <b>हो</b> लिहा.");
+        if (studioRow && studioRow.status === "missing" && !d.install && d.os === "mac") {
+          var termsLink = '<a href="https://developer.android.com/studio/terms" target="_blank" style="color:var(--accent)">';
+          html += choiceCard("terms-studio",
+            L("Android Studio च्या अटी accept करा", "Android Studio की terms accept करें", "Accept the Android Studio terms"),
+            L("Download करण्याआधी Google च्या अटी accept कराव्या लागतात. " + termsLink + "पूर्ण अटी वाचा ↗</a>",
+              "Download से पहले Google की terms accept करनी होंगी. " + termsLink + "पूरी terms पढ़ें ↗</a>",
+              "Before the download you must accept Google's terms. " + termsLink + "Read the full terms ↗</a>"),
+            acceptBtn(), "",
+            L("✓ तुम्ही accept केलं. आता chat मध्ये Claude विचारेल \"card वर accept केलं का?\" तिथे <b>हो</b> लिहा.",
+              "✓ आपने accept कर दिया. अब chat में Claude पूछेगा \"card पर accept किया?\" वहाँ <b>हाँ</b> लिखें.",
+              "✓ You accepted. Now in the chat Claude will ask \"Did you accept on the card?\" Type <b>yes</b> there."));
+        }
         if (d.install && d.install.tool === "studio" && d.install.stage === "wizard" && !d.install.error) html += wizardCard();
         var phoneRow = rows.filter(function (r) { return r.id === "phone"; })[0];
         if (phoneRow && phoneRow.status !== "ok") html += phoneCard(phoneRow);
@@ -546,23 +686,24 @@
         var git = rows.filter(function (r) {
           return r.id === "git";
         })[0];
-        var head = d.ready ? "सगळं तपासलं: काहीही बाकी नाही" : "तपासणी झाली";
+        var head = d.ready
+          ? L("सगळं तपासलं: काहीही बाकी नाही", "सब check हो गया: कुछ भी बाकी नहीं", "All checked: nothing left to do")
+          : L("तपासणी झाली", "Check हो गया", "Check done");
         html += '<div class="card"><p class="lead">' + head + "</p>";
         html +=
           '<div class="summary"><span class="pill ok">✓ ' +
           (c.ok || 0) +
-          " तयार</span>";
+          L(" तयार", " तैयार", " ready") + "</span>";
         if (c.warning)
           html +=
-            '<span class="pill warning">! ' + c.warning + " लक्ष द्या</span>";
+            '<span class="pill warning">! ' + c.warning + L(" लक्ष द्या", " ध्यान दें", " to check") + "</span>";
         html +=
           '<span class="pill missing">✗ ' +
           (c.missing || 0) +
-          " बाकी</span></div>";
+          L(" बाकी", " बाकी", " to do") + "</span></div>";
         if (d.os === "mac" && git && git.status === "missing")
           // NOT TESTED: fresh Mac
-          html +=
-            '<p class="note">Mac वर popup आला तर <b>Install</b> दाबा. मग इथे परत या.</p>';
+          html += '<p class="note">' + macPopupNote() + "</p>";
         html += '<ul class="rows">';
         rows.forEach(function (r) {
           html +=
@@ -580,16 +721,24 @@
             "</div>";
           html += '<div class="detail">' + esc(r.reason) + "</div>";
           if (r.tested === false)
-            html += '<div class="untested">Windows: अजून तपासलेलं नाही</div>';
+            html += '<div class="untested">' + L("Windows: अजून तपासलेलं नाही", "Windows: अभी check नहीं किया", "Windows: not tested yet") + "</div>";
           html +=
-            '</div><span class="tag">' + (TAG[r.status] || "") + "</span></li>";
+            '</div><span class="tag">' + (tag[r.status] || "") + "</span></li>";
         });
         html += "</ul>";
         if (d.tested === false)
           html +=
-            '<div class="note">हे Windows वरचे checks अजून खऱ्या Windows लॅपटॉपवर तपासलेले नाहीत.</div>';
+            '<div class="note">' + L(
+              "हे Windows वरचे checks अजून खऱ्या Windows लॅपटॉपवर तपासलेले नाहीत.",
+              "ये Windows checks अभी असली Windows laptop पर check नहीं किए गए हैं.",
+              "These Windows checks have not been tried on a real Windows laptop yet."
+            ) + "</div>";
         html +=
-          '<p class="muted" style="margin:14px 0 0">फक्त तपासणी. Flutter आणि licences सोडून काहीही install केलेलं किंवा बदललेलं नाही.</p></div>';
+          '<p class="muted" style="margin:14px 0 0">' + L(
+            "फक्त तपासणी. Flutter, Node आणि licences सोडून काहीही install केलेलं किंवा बदललेलं नाही.",
+            "सिर्फ़ check. Flutter, Node और licences के अलावा कुछ भी install या बदला नहीं गया.",
+            "Only a check. Nothing was installed or changed except Flutter, Node and the licences."
+          ) + "</p></div>";
         document.getElementById("app").innerHTML = html;
         Array.prototype.forEach.call(document.querySelectorAll("[data-choice]"), function (b) {
           b.onclick = function () {
@@ -624,7 +773,8 @@
           };
         try {
           document.getElementById("when").textContent =
-            "तपासलं: " + new Date(d.checkedOn).toLocaleString("mr-IN");
+            L("तपासलं: ", "Check किया: ", "Checked: ") +
+            new Date(d.checkedOn).toLocaleString(L("mr-IN", "hi-IN", "en-IN"));
         } catch (e) {}
       }
       function load() {
@@ -639,7 +789,12 @@
         };
         document.head.appendChild(s);
       }
-      load();
+      // First paint: use the data the tag above loaded, if any; otherwise show the loading card.
+      if (window.SIGNAL_SETUP) render(window.SIGNAL_SETUP);
+      else {
+        paintStatic();
+        document.getElementById("app").innerHTML = loadingCard();
+      }
       setInterval(load, 3000);
     </script>
   </body>

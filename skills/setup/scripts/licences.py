@@ -127,7 +127,7 @@ def main(argv=None):
     ap.add_argument("mode", choices=("list", "accept"))
     ap.add_argument("--ids", default="", help="comma-separated licence ids the student accepted on the card")
     ap.add_argument("--student-accepted", action="store_true",
-                    help="ONLY after the student clicked 'मी accept करतो' on the card and said हो in chat")
+                    help="ONLY after the student clicked accept on the card and said yes in chat")
     ap.add_argument("--results", default=os.path.join(os.path.expanduser("~"), "signal-setup", "setup-check.json"))
     args = ap.parse_args(argv)
 

@@ -89,12 +89,14 @@ class FakeStudio(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp)  # the test's own temp folder only
 
-    def env(self, page):
+    def env(self, page, lang="mr"):
+        # SIGNAL_LANG fixes the student's language, so the real ~/signal-setup/choices.json never matters.
         return {"HOME": self.home, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "SHELL": "/bin/sh",
-                "LANG": "en_US.UTF-8", "SIGNAL_STUDIO_PAGE": page, "SIGNAL_TEST_APPS_DIR": self.apps}
+                "LANG": "en_US.UTF-8", "SIGNAL_STUDIO_PAGE": page, "SIGNAL_TEST_APPS_DIR": self.apps,
+                "SIGNAL_LANG": lang}
 
-    def run_step(self, page, *args):
-        return subprocess.run([sys.executable, SCRIPT, *args, "--apps-dir", self.apps], env=self.env(page),
+    def run_step(self, page, *args, lang="mr"):
+        return subprocess.run([sys.executable, SCRIPT, *args, "--apps-dir", self.apps], env=self.env(page, lang),
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=600)
 
     def downloads(self):
@@ -133,6 +135,14 @@ class FakeStudio(unittest.TestCase):
         p = self.run_step("file:///nowhere", "install", "--student-accepted-terms")
         self.assertEqual(p.returncode, 4, p.stdout)
         self.assertEqual(os.listdir(os.path.join(self.apps, "Android Studio.app")), ["mine"])
+
+    def test_message_in_the_students_language(self):
+        os.makedirs(os.path.join(self.apps, "Android Studio.app"))  # already there: stops before any download
+        for lang, words in (("mr", "Android Studio आधीच आहे"), ("hi", "Android Studio पहले से है"),
+                            ("en", "Android Studio is already there")):
+            p = self.run_step("file:///nowhere", "install", "--student-accepted-terms", lang=lang)
+            self.assertEqual(p.returncode, 4, p.stdout)
+            self.assertIn(words, p.stdout)
 
     def test_checksum_mismatch_stops_and_removes_only_the_download(self):
         make_dmg(self.rel)

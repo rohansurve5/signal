@@ -122,6 +122,9 @@ class Env(unittest.TestCase):
 class Adb(unittest.TestCase):
     def setUp(self):
         self.c = load("check_laptop")
+        lang = sys.modules["lang"]  # Marathi here, never the real ~/signal-setup/choices.json
+        lang.set_lang("mr")
+        self.addCleanup(lang.set_lang, None)
 
     def test_connected_unauthorized_none_emulator(self):
         ok = "List of devices attached\nR58N123ABC device usb:1-1 product:x model:Pixel_8 device:y transport_id:1\n"
@@ -156,7 +159,8 @@ class FakeSdk(unittest.TestCase):
         write_exe(os.path.join(self.sdk, "platform-tools", "adb"),
                   'echo "List of devices attached"\necho "R58N1 device usb:1-1 product:p model:Pixel_8 device:d"\n')
         out = os.path.join(self.tmp, "out")
-        subprocess.run([sys.executable, CHECK, "--out", out, "--no-screen", "--phone", "yes"], env=self.env(),
+        subprocess.run([sys.executable, CHECK, "--out", out, "--no-screen", "--phone", "yes"],
+                       env=dict(self.env(), SIGNAL_LANG="mr"),
                        stdout=subprocess.DEVNULL, timeout=300, check=True)
         data = json.load(open(os.path.join(out, "setup-check.json"), encoding="utf-8"))
         rows = {r["id"]: r for r in data["rows"]}
@@ -181,6 +185,17 @@ class FakeSdk(unittest.TestCase):
         write_exe(os.path.join(bin_, "avdmanager"), f'echo "avdmanager $*" >> "{self.log}"\n')
         write_exe(os.path.join(self.sdk, "emulator", "emulator"), "exit 1\n")  # dies at once: never boots
         write_exe(os.path.join(self.sdk, "platform-tools", "adb"), "echo\n")
+
+    @unittest.skipUnless(platform.system() == "Darwin", "setup_device is macOS only")  # reason: emulator step is built for macOS first
+    def test_message_in_the_students_language(self):
+        # No Command-line Tools in the fake SDK: stops at once, nothing is downloaded.
+        for lang, words in (("mr", "आधी Command-line Tools लागतील."), ("hi", "पहले Command-line Tools चाहिए."),
+                            ("en", "Command-line Tools are needed first.")):
+            p = subprocess.run([sys.executable, DEVICE, "emulator", "--headless"],
+                               env=dict(self.env(), SIGNAL_LANG=lang), stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, text=True, timeout=300)
+            self.assertEqual(p.returncode, 2, p.stdout)
+            self.assertIn(words, p.stdout)
 
     @unittest.skipUnless(platform.system() == "Darwin", "setup_device is macOS only")  # reason: emulator step is built for macOS first
     def test_licence_prompt_stops_and_nothing_is_typed(self):

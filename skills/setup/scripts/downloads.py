@@ -29,10 +29,14 @@ import os
 import platform
 import socket
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lang import T  # sibling script: the student's language (mr / hi / en)
 
 CAFFEINATE = "/usr/bin/caffeinate"
 TRIES = 6
@@ -238,11 +242,15 @@ def fetch_awake(url, dest, want, *, out_dir, label, tool, status, opener=None, s
                                      f"{got} bytes saved; url={safe_url(url)}")
             if attempt < TRIES:
                 wait = pause[min(attempt - 1, len(pause) - 1)]
-                status("wait", f"इंटरनेट तुटलं. {wait} सेकंदांनी पुढे सुरू करतो (try {attempt + 1} of {TRIES})…",
+                status("wait", T(f"इंटरनेट तुटलं. {wait} सेकंदांनी पुढे सुरू करतो (try {attempt + 1} of {TRIES})…",
+                                 f"इंटरनेट टूट गया. {wait} सेकंड बाद वहीं से आगे शुरू करता हूँ (try {attempt + 1} of {TRIES})…",
+                                 f"The internet dropped. Continuing in {wait} seconds (try {attempt + 1} of {TRIES})…"),
                        state["pct"])
                 sleep(wait)
             continue
-        status("checksum", "Download झालेली file बरोबर आहे का ते तपासतोय…")
+        status("checksum", T("Download झालेली file बरोबर आहे का ते तपासतोय…",
+                              "Download हुई file सही है या नहीं, check कर रहा हूँ…",
+                              "Checking the downloaded file…"))
         got = sha256(part)
         if got == want:
             os.replace(part, dest)
@@ -255,7 +263,9 @@ def fetch_awake(url, dest, want, *, out_dir, label, tool, status, opener=None, s
             return None, "checksum"
         clean_restart_left -= 1
         state["pct"] = None
-        status("download", "File नीट आली नाही. पुन्हा पहिल्यापासून download करतोय…", 0)
+        status("download", T("File नीट आली नाही. पुन्हा पहिल्यापासून download करतोय…",
+                              "File ठीक से नहीं आई. फिर से शुरू से download कर रहा हूँ…",
+                              "The file did not come through right. Downloading again from the start…"), 0)
         attempt -= 1  # the clean restart gets its own try
     log(out_dir, tool, name, f"gave up after {TRIES} tries; {size(part)} bytes kept for the next run")
     return None, "download"
@@ -272,9 +282,15 @@ def saved_percent(dest):
 
 
 def fail_message(what, dest):
-    """The student's text when every try failed (Marathi, everyday words)."""
+    """The student's text when every try failed (in the student's language, everyday words)."""
     pct = saved_percent(dest)
-    done = f" ({pct}% download झालं आहे)" if pct else ""
-    return (f"इंटरनेट सारखं तुटत होतं, म्हणून {what} चं download {TRIES} वेळा try करूनही पूर्ण झालं नाही{done}. "
-            "Wi-Fi check करा किंवा mobile hotspot लावा, मग setup पुन्हा run करा. "
-            "Download जिथे थांबलं तिथूनच पुढे सुरू होईल.")
+    done = T(f" ({pct}% download झालं आहे)", f" ({pct}% download हो चुका है)", f" ({pct}% downloaded)") if pct else ""
+    return T(f"इंटरनेट सारखं तुटत होतं, म्हणून {what} चं download {TRIES} वेळा try करूनही पूर्ण झालं नाही{done}. "
+             "Wi-Fi check करा किंवा mobile hotspot लावा, मग setup पुन्हा run करा. "
+             "Download जिथे थांबलं तिथूनच पुढे सुरू होईल.",
+             f"इंटरनेट बार-बार टूट रहा था, इसलिए {what} का download {TRIES} बार try करने के बाद भी पूरा नहीं हुआ{done}. "
+             "Wi-Fi check कीजिए या mobile hotspot लगाइए, फिर setup दोबारा run कीजिए. "
+             "Download जहाँ रुका था, वहीं से आगे शुरू होगा.",
+             f"The internet kept dropping, so the {what} download did not finish after {TRIES} tries{done}. "
+             "Check your Wi-Fi or turn on a mobile hotspot, then run setup again. "
+             "The download will continue from where it stopped.")

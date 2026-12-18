@@ -26,14 +26,15 @@ def load():
     return mod
 
 
-def run_fake(extra_env=None):
+def run_fake(extra_env=None, args=()):
     """Run the script with an empty HOME and a PATH with no flutter / claude. Returns the JSON."""
     with tempfile.TemporaryDirectory() as tmp:
         # SHELL=/bin/sh: no login-shell lookup (a real Mac may have Homebrew flutter on every login PATH)
-        env = {"HOME": tmp, "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8", "SHELL": "/bin/sh"}
+        env = {"HOME": tmp, "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8", "SHELL": "/bin/sh", "SIGNAL_LANG": "mr"}
         env.update(extra_env or {})
+        env = {k: v for k, v in env.items() if v is not None}
         out = os.path.join(tmp, "out")
-        p = subprocess.run([sys.executable, SCRIPT, "--out", out, "--no-screen"], env=env,
+        p = subprocess.run([sys.executable, SCRIPT, "--out", out, "--no-screen", *args], env=env,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300)
         assert p.returncode == 0, p.stdout
         with open(os.path.join(out, "setup-check.json"), encoding="utf-8") as fh:
@@ -56,16 +57,72 @@ class FakeMissing(unittest.TestCase):
             self.assertEqual(self.rows[rid]["status"], "missing", rid)
 
     def test_every_row_has_status_version_reason(self):
-        self.assertEqual(len(self.rows), 14)
+        self.assertEqual(len(self.rows), 15)
         for r in self.rows.values():
             self.assertIn(r["status"], ("ok", "warning", "missing"))
             self.assertIn("version", r)
             self.assertTrue(re.search(r"[ऀ-ॿ]", r["reason"]), f"reason not Marathi: {r}")
 
 
+class Language(unittest.TestCase):
+    """The student writes in Hindi → Claude runs `--lang hi` → every row and the screen are Hindi."""
+
+    def run_lang(self, code):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {"HOME": tmp, "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8", "SHELL": "/bin/sh"}
+            out = os.path.join(tmp, "out")
+            subprocess.run([sys.executable, SCRIPT, "--out", out, "--lang", code], env=env,
+                           stdout=subprocess.DEVNULL, timeout=300, check=True)
+            with open(os.path.join(out, "setup-check.json"), encoding="utf-8") as fh:
+                data = json.load(fh)
+            with open(os.path.join(out, "choices.json"), encoding="utf-8") as fh:
+                saved = json.load(fh)
+            with open(os.path.join(out, "setup-check.js"), encoding="utf-8") as fh:
+                js = fh.read()
+            screen_copied = os.path.exists(os.path.join(out, "setup-screen.html"))
+            # A later run with no --lang (e.g. after the Flutter install) keeps the saved language.
+            subprocess.run([sys.executable, SCRIPT, "--out", out, "--no-screen"], env=env,
+                           stdout=subprocess.DEVNULL, timeout=300, check=True)
+            with open(os.path.join(out, "setup-check.json"), encoding="utf-8") as fh:
+                later = json.load(fh)
+        return data, saved, js, screen_copied, later
+
+    def test_hindi_install_message_gives_a_hindi_screen(self):
+        data, saved, js, screen_copied, later = self.run_lang("hi")
+        rows = {r["id"]: r for r in data["rows"]}
+        self.assertEqual(data["lang"], "hi")
+        self.assertEqual(saved["lang"], "hi")
+        self.assertIn('"lang": "hi"', js)  # what the screen reads
+        self.assertTrue(screen_copied)
+        self.assertEqual(rows["flutter"]["reason"], "Flutter नहीं है. मैं खुद install करूँगा, आपको कुछ नहीं करना.")
+        self.assertEqual(rows["node"]["reason"], "Node नहीं है. Design की list दिखाने के लिए चाहिए. मैं खुद install करूँगा.")
+        for r in data["rows"]:  # Hindi, never the Marathi words
+            self.assertTrue(re.search(r"[ऀ-ॿ]", r["reason"]) or r["status"] == "ok", r)
+            self.assertNotRegex(r["reason"], r"(आहे|नाही|करेन|लागते)", r)
+        self.assertEqual(later["lang"], "hi")
+
+    def test_english(self):
+        data = self.run_lang("en")[0]
+        rows = {r["id"]: r for r in data["rows"]}
+        self.assertEqual(data["lang"], "en")
+        self.assertTrue(rows["flutter"]["reason"].startswith("Flutter is missing."))
+        self.assertFalse(any(re.search(r"[ऀ-ॿ]", r["reason"]) for r in data["rows"]))
+
+    def test_screen_has_all_three_languages(self):
+        with open(SCREEN, encoding="utf-8") as fh:
+            html = fh.read()
+        for text in ("सगळं तयार आहे", "सब तैयार है", "All ready", "मैं accept करता हूँ", "I accept"):
+            self.assertIn(text, html)
+        self.assertIn("SIGNAL_SETUP.lang", html)
+
+
 class Units(unittest.TestCase):
     def setUp(self):
         self.m = load()
+        self.m.lang.set_lang("mr")
+
+    def tearDown(self):
+        self.m.lang.set_lang(None)
 
     def test_licences_parse(self):
         self.assertEqual(self.m.parse_licences("All SDK package licenses accepted."), ("ok", ""))
@@ -91,6 +148,10 @@ class Units(unittest.TestCase):
 class PhoneGate(unittest.TestCase):
     def setUp(self):
         self.m = load()
+        self.m.lang.set_lang("mr")
+
+    def tearDown(self):
+        self.m.lang.set_lang(None)
 
     def test_need_by_answer(self):
         self.assertEqual(self.m.disk_need("yes"), (14, 8))   # real phone: Android 8 + Flutter 4 + download 2

@@ -105,6 +105,9 @@ class Resume(unittest.TestCase):
         self.data = os.urandom(SIZE)
         self.sha = hashlib.sha256(self.data).hexdigest()
         self.screen, self.slept, self.servers = [], [], []
+        lang = sys.modules["lang"]  # loaded by downloads.py; Marathi here, never the real choices.json
+        lang.set_lang("mr")
+        self.addCleanup(lang.set_lang, None)
 
     def tearDown(self):
         for s in self.servers:
@@ -169,6 +172,17 @@ class Resume(unittest.TestCase):
         for words in ("Wi-Fi check करा", "mobile hotspot", "setup पुन्हा run करा", "तिथूनच पुढे सुरू होईल"):
             self.assertIn(words, msg)
         self.assertIn("gave up after 6 tries", self.log())
+
+    def test_fail_message_in_hindi_and_english(self):
+        lang = sys.modules["lang"]
+        lang.set_lang("hi")
+        hi = downloads.fail_message("Flutter", self.dest)
+        self.assertIn("Flutter का download 6 बार try करने के बाद भी पूरा नहीं हुआ", hi)
+        self.assertIn("Wi-Fi check कीजिए या mobile hotspot लगाइए", hi)
+        lang.set_lang("en")
+        en = downloads.fail_message("Flutter", self.dest)
+        self.assertIn("the Flutter download did not finish after 6 tries", en)
+        self.assertNotRegex(en, "[\u0900-\u097f]")  # no Devanagari in English
 
     def test_part_survives_a_rerun_tomorrow(self):
         first = self.server(cuts=[at(p) for p in (5, 10, 20, 30, 50, 70)])

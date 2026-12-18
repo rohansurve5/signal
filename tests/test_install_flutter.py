@@ -62,12 +62,13 @@ class FakeHome(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp)  # the test's own temp folder only
 
-    def env(self, releases, home=None):
+    def env(self, releases, home=None, lang="mr"):
+        # SIGNAL_LANG fixes the student's language, so the real ~/signal-setup/choices.json never matters.
         return {"HOME": home or self.home, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "SHELL": "/bin/zsh",
-                "LANG": "en_US.UTF-8", "SIGNAL_FLUTTER_RELEASES": releases}
+                "LANG": "en_US.UTF-8", "SIGNAL_FLUTTER_RELEASES": releases, "SIGNAL_LANG": lang}
 
-    def run_install(self, releases, *args, home=None):
-        return subprocess.run([sys.executable, SCRIPT, *args], env=self.env(releases, home),
+    def run_install(self, releases, *args, home=None, lang="mr"):
+        return subprocess.run([sys.executable, SCRIPT, *args], env=self.env(releases, home, lang),
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=300)
 
     def zprofile(self):
@@ -120,6 +121,14 @@ class FakeHome(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.rel, "flutter_macos_fake-stable.zip")))
         self.assertFalse(os.path.exists(os.path.join(self.home, "develop")))
         self.assertIsNone(self.zprofile())
+
+    def test_message_in_the_students_language(self):
+        os.makedirs(os.path.join(self.home, "develop", "flutter"))  # already there: stops before any download
+        for lang, words in (("mr", "आधीच आहे"), ("hi", "पहले से है. मैं उसे हाथ नहीं लगाऊँगा"),
+                            ("en", "is already there. I won't touch it")):
+            p = self.run_install("file:///nowhere", lang=lang)
+            self.assertEqual(p.returncode, 4, p.stdout)
+            self.assertIn(words, p.stdout)
 
     def test_zip_kept_when_first_run_fails(self):
         p = self.run_install(make_release(self.rel, script=BROKEN_FLUTTER))

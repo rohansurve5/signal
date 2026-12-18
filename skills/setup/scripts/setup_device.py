@@ -25,6 +25,7 @@ sys.path.insert(0, HERE)
 import check_laptop as cl  # sibling script
 import downloads  # sibling script: TRIES, waits(), log()
 import install_flutter as common  # sibling script: status()
+from lang import T  # sibling script: the student's language (mr / hi / en)
 
 AVD = "student_phone"
 PORT = os.environ.get("SIGNAL_EMULATOR_PORT", "5580")  # an even console port; emulator-5580 in adb
@@ -96,7 +97,10 @@ def sdkmanager_install(sm, sdk, packages, env, attempt=1):
             m = re.findall(r"(\d+)%", buf[-120:])
             if m and int(m[-1]) != last:
                 last = int(m[-1])
-                status("download", f"Virtual phone चं image download करतोय (2–3 GB, try {attempt} of {downloads.TRIES})…", last)
+                status("download", T(f"Virtual phone चं image download करतोय (2–3 GB, try {attempt} of {downloads.TRIES})…",
+                                      f"Virtual phone की image download कर रहा हूँ (2–3 GB, try {attempt} of {downloads.TRIES})…",
+                                      f"Downloading the virtual phone image (2–3 GB, try {attempt} of {downloads.TRIES})…"),
+                       last)
     p.wait()
     return p.returncode, buf
 
@@ -123,7 +127,10 @@ def retry_sdkmanager(sm, sdk, packages, env, sleep):
                       f"try {attempt} of {downloads.TRIES} stopped: exit {code}; last lines: {tail}")
         if attempt < downloads.TRIES:
             wait = pause[min(attempt - 1, len(pause) - 1)]
-            status("wait", f"इंटरनेट तुटलं. {wait} सेकंदांनी पुन्हा सुरू करतो (try {attempt + 1} of {downloads.TRIES})…")
+            status("wait", T(f"इंटरनेट तुटलं. {wait} सेकंदांनी पुन्हा सुरू करतो (try {attempt + 1} of {downloads.TRIES})…",
+                              f"इंटरनेट टूट गया. {wait} सेकंड बाद फिर से शुरू करता हूँ (try {attempt + 1} of {downloads.TRIES})…",
+                              f"The internet dropped. Starting again in {wait} seconds "
+                              f"(try {attempt + 1} of {downloads.TRIES})…"))
             sleep(wait)
     return code, out
 
@@ -142,41 +149,59 @@ def disk_used(paths):
 
 def emulator(headless=False, stop_after=False, boot_timeout=900):
     if platform.system() != "Darwin":
-        return stop(STOP, "Virtual phone अजून फक्त Mac वर तपासलं आहे.")
+        return stop(STOP, T("Virtual phone अजून फक्त Mac वर तपासलं आहे.", "Virtual phone अभी सिर्फ़ Mac पर check किया गया है.",
+                          "The virtual phone is only tested on a Mac for now."))
     sdk = cl.sdk_home()
     if not sdk:
-        return stop(STOP, "आधी Android SDK लागेल (Android Studio Setup Wizard).")
+        return stop(STOP, T("आधी Android SDK लागेल (Android Studio Setup Wizard).", "पहले Android SDK चाहिए (Android Studio Setup Wizard).",
+                          "The Android SDK is needed first (Android Studio Setup Wizard)."))
     t = tools(sdk)
     if not os.path.exists(t["sdkmanager"]):
-        return stop(STOP, "आधी Command-line Tools लागतील.")
+        return stop(STOP, T("आधी Command-line Tools लागतील.", "पहले Command-line Tools चाहिए.", "Command-line Tools are needed first."))
     env = env_for(sdk)
     apis = installed_platforms(sdk)
     if not apis:
-        return stop(STOP, "SDK मध्ये Android platform नाही. आधी Setup Wizard पूर्ण करा.")
+        return stop(STOP, T("SDK मध्ये Android platform नाही. आधी Setup Wizard पूर्ण करा.",
+                          "SDK में Android platform नहीं है. पहले Setup Wizard पूरा कीजिए.",
+                          "The SDK has no Android platform. Finish the Setup Wizard first."))
 
-    status("find", "तुमच्या Mac साठी योग्य virtual phone image शोधतोय…")
+    status("find", T("तुमच्या Mac साठी योग्य virtual phone image शोधतोय…", "आपके Mac के लिए सही virtual phone image ढूँढ रहा हूँ…",
+                      "Finding the right virtual phone image for your Mac…"))
     p = subprocess.run([t["sdkmanager"], f"--sdk_root={sdk}", "--list"], stdin=subprocess.DEVNULL,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, timeout=300)
     image = find_image(p.stdout, apis, abi())
     if not image:
-        return stop(FAILED, f"Android {', '.join(apis)} साठी {abi()} image list मध्ये सापडलं नाही.")
+        versions = ", ".join(apis)
+        return stop(FAILED, T(f"Android {versions} साठी {abi()} image list मध्ये सापडलं नाही.",
+                              f"Android {versions} के लिए {abi()} image list में नहीं मिली.",
+                              f"No {abi()} image for Android {versions} in the list."))
 
-    status("download", f"Virtual phone चं image download करतोय (2–3 GB): {image}", 0)
+    status("download", T(f"Virtual phone चं image download करतोय (2–3 GB): {image}",
+                          f"Virtual phone की image download कर रहा हूँ (2–3 GB): {image}",
+                          f"Downloading the virtual phone image (2–3 GB): {image}"), 0)
     code, out = install_with_retries(t["sdkmanager"], sdk, [image, "emulator", "platform-tools"], env)
     if re.search(LICENCE_PROMPT, out):
-        return stop(LICENCE, "आधी Android licences accept करा (screen वरचं licences card).")
+        return stop(LICENCE, T("आधी Android licences accept करा (screen वरचं licences card).",
+                             "पहले Android licences accept कीजिए (screen पर licences card).",
+                             "Accept the Android licences first (the licences card on the screen)."))
     img_dir = os.path.join(sdk, *image.split(";"))
     if code != 0 or not os.path.isdir(img_dir) or not os.path.exists(t["emulator"]):
         downloads.log(common.out_dir(), "emulator", "sdkmanager", f"install not complete: exit {code}; "
                       f"image folder {'found' if os.path.isdir(img_dir) else 'missing'}")
-        return stop(FAILED, f"Virtual phone चं image {downloads.TRIES} वेळा try करूनही install झालं नाही. "
-                            "Wi-Fi check करा किंवा mobile hotspot लावा, मग setup पुन्हा run करा.")
+        return stop(FAILED, T(f"Virtual phone चं image {downloads.TRIES} वेळा try करूनही install झालं नाही. "
+                              "Wi-Fi check करा किंवा mobile hotspot लावा, मग setup पुन्हा run करा.",
+                              f"Virtual phone की image {downloads.TRIES} बार try करने के बाद भी install नहीं हुई. "
+                              "Wi-Fi check कीजिए या mobile hotspot लगाइए, फिर setup दोबारा run कीजिए.",
+                              f"The virtual phone image did not install after {downloads.TRIES} tries. "
+                              "Check your Wi-Fi or turn on a mobile hotspot, then run setup again."))
 
     ini = os.path.join(cl.avd_home(), AVD + ".ini")
     if os.path.exists(ini):
-        status("create", f"{AVD} आधीच आहे: तोच वापरतो (बदलत नाही).")
+        status("create", T(f"{AVD} आधीच आहे: तोच वापरतो (बदलत नाही).", f"{AVD} पहले से है: वही use करता हूँ (बदलूँगा नहीं).",
+                            f"{AVD} is already there: using it as it is (no changes)."))
     else:
-        status("create", f"Virtual phone बनवतोय: {AVD}…")
+        status("create", T(f"Virtual phone बनवतोय: {AVD}…", f"Virtual phone बना रहा हूँ: {AVD}…",
+                            f"Making the virtual phone: {AVD}…"))
         dev = subprocess.run([t["avdmanager"], "list", "device", "-c"], stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, timeout=120)
         have = set(dev.stdout.split())
@@ -185,9 +210,13 @@ def emulator(headless=False, stop_after=False, boot_timeout=900):
         c = subprocess.run(cmd, input="no\n", stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                            env=env, timeout=300)  # "no" = no custom hardware profile
         if c.returncode != 0 or not os.path.exists(ini):
-            return stop(FAILED, "Virtual phone बनवता आला नाही. " + c.stdout[-200:])
+            return stop(FAILED, T("Virtual phone बनवता आला नाही. ", "Virtual phone नहीं बन पाया. ",
+                                "Could not make the virtual phone. ") + c.stdout[-200:])
 
-    status("boot", "Virtual phone पहिल्यांदा चालू करतोय. पूर्ण चालू होईपर्यंत थांबा (2–5 मिनिटं)…")
+    status("boot", T("Virtual phone पहिल्यांदा चालू करतोय. पूर्ण चालू होईपर्यंत थांबा (2–5 मिनिटं)…",
+                      "Virtual phone पहली बार चालू कर रहा हूँ. पूरा चालू होने तक रुकिए (2–5 मिनट)…",
+                      "Starting the virtual phone for the first time. Please wait until it is fully on "
+                      "(2–5 minutes)…"))
     log = open(os.path.join(common.out_dir(), "emulator.log"), "w")
     cmd = [t["emulator"], "-avd", AVD, "-port", PORT, "-no-snapshot-save", "-no-boot-anim"]
     if headless:
@@ -204,13 +233,17 @@ def emulator(headless=False, stop_after=False, boot_timeout=900):
         if b.stdout.strip() == "1":
             booted = True
             break
-        status("boot", f"Virtual phone चालू होतोय… ({int(time.time() - start)} सेकंद)")
+        so_far = int(time.time() - start)
+        status("boot", T(f"Virtual phone चालू होतोय… ({so_far} सेकंद)", f"Virtual phone चालू हो रहा है… ({so_far} सेकंड)",
+                         f"Virtual phone starting… ({so_far} seconds)"))
         time.sleep(5)
     secs = int(time.time() - start)
     if not booted:
         if emu.poll() is None:
             subprocess.run([t["adb"], "-s", serial, "emu", "kill"], env=env, timeout=60)
-        return stop(FAILED, f"Virtual phone {secs} सेकंदात चालू झाला नाही. emulator.log पाहा.")
+        return stop(FAILED, T(f"Virtual phone {secs} सेकंदात चालू झाला नाही. emulator.log पाहा.",
+                            f"Virtual phone {secs} सेकंड में चालू नहीं हुआ. emulator.log देखिए.",
+                            f"The virtual phone did not start in {secs} seconds. Look at emulator.log."))
 
     used = disk_used([img_dir, os.path.join(sdk, "emulator"), os.path.join(cl.avd_home(), AVD + ".avd")])
     gb = used / 1024 ** 3
@@ -218,7 +251,9 @@ def emulator(headless=False, stop_after=False, boot_timeout=900):
     if stop_after:
         subprocess.run([t["adb"], "-s", serial, "emu", "kill"], env=env, timeout=60)
         emu.wait(timeout=120)
-    status("done", f"Virtual phone तयार ✓ ({AVD}, {secs} सेकंदात चालू झाला)", 100)
+    status("done", T(f"Virtual phone तयार ✓ ({AVD}, {secs} सेकंदात चालू झाला)",
+                      f"Virtual phone तैयार ✓ ({AVD}, {secs} सेकंड में चालू हुआ)",
+                      f"Virtual phone ready ✓ ({AVD}, started in {secs} seconds)"), 100)
     return OK
 
 
