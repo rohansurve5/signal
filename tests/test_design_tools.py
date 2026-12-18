@@ -66,6 +66,22 @@ class Rupee(unittest.TestCase):
             self.assertEqual(dt.main(["rupee", no]), 1)
             self.assertEqual(dt.main(["rupee", os.path.join(tmp, "missing.ttf")]), 2)
 
+    def test_rupee_on_a_folder_checks_every_font(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            good = os.path.join(tmp, "good")
+            os.makedirs(good)
+            with open(os.path.join(good, "Inter[opsz,wght].ttf"), "wb") as fh:  # the bracketed name zsh trips on
+                fh.write(font_with(fmt4(0x20B9, 7)))
+            with open(os.path.join(good, "OFL.txt"), "w") as fh:
+                fh.write("licence")
+            self.assertEqual(dt.main(["rupee", good]), 0)
+            with open(os.path.join(good, "Other-Regular.ttf"), "wb") as fh:  # one file without ₹: NO wins
+                fh.write(font_with(fmt4(0x0041, 7)))
+            self.assertEqual(dt.main(["rupee", good]), 1)
+            empty = os.path.join(tmp, "empty")
+            os.makedirs(empty)
+            self.assertEqual(dt.main(["rupee", empty]), 2)
+
 
 class Attribution(unittest.TestCase):
     def test_lines_are_added_when_missing(self):

@@ -28,10 +28,12 @@ Claude will ask for permission a few times. Click **Yes** each time.
 Right after the install, Signal checks your laptop in the same chat:
 
 1. A screen opens in your browser with a ✓ or ✗ next to everything an Android app needs: Git,
-   Flutter, Android Studio, the Android SDK, Java, and a phone or a virtual phone.
-2. Signal installs what is missing (Flutter, Android Studio, a virtual phone). It asks you first
+   Flutter, Node (for the design list), Android Studio, the Android SDK, Java, and a phone or a virtual phone.
+2. Signal installs what is missing (Flutter, Node, Android Studio, a virtual phone). It asks you first
    before it accepts any licence or terms.
-3. Claude explains everything in simple Hindi. When every row is ✓, the screen shows **"सगळं तयार आहे"** ("all ready").
+3. Claude talks to you in the language you write in: Marathi, Hindi or English (the line "Talk to me
+   in simple Hindi" picks Hindi). The screen uses the same language. When every row is ✓, it shows
+   **"सब तैयार है"** ("all ready").
 
 To run the check again later, type `/signal:setup` in Claude Code.
 

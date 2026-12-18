@@ -28,7 +28,7 @@
 | `skills/signal-flutter/`         | Flutter router, references, app templates (verify, guard, release.sh)   |
 | `skills/app-planner/`           | Recipe (+ DESIGN.md if any) → one app plan (MVP, roadmap, modules); `check_plan` |
 | `skills/app-designer/`          | Plan → Flutter `design/DESIGN.md` + `design/screens.md` in the owner's app; `design_tools`, `check_design` |
-| `skills/setup/`                 | Read-only student laptop check (`check_laptop`) + Marathi ✓ / ✗ screen |
+| `skills/setup/`                 | Read-only student laptop check (`check_laptop`) + ✓ / ✗ screen in Marathi, Hindi or English (`lang.py`); Flutter + Node installs |
 | `tools/`                         | validate, privacy_scan, verify runner, prove_flutter_templates          |
 | `tests/`                         | unit tests, `fixtures/`, `routing-cases.md`, `routing-cases-flutter.md` |
 | `signal/`                        | This repo's dashboard (dashboard.html is an exact copy of the template) |

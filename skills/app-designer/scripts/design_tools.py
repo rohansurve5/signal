@@ -8,7 +8,9 @@
                                 are in the front matter.
   font "<Family>" <app folder>  Find the family in Google Fonts (ofl/ or apache/), download its licence
                                 and its upright .ttf files into <app folder>/assets/fonts/<dir>/.
-  rupee <font.ttf>              Does the font draw the rupee sign (U+20B9)? Reads the font's cmap table.
+  rupee <font.ttf | folder>     Does the font draw the rupee sign (U+20B9)? Reads the font's cmap table.
+                                A folder (e.g. assets/fonts/inter) checks every .ttf in it: no file name
+                                to type (variable fonts have [ ] in their names, which zsh would expand).
 
 Nothing from getdesign.md is ever stored in the Signal plugin: `get` and `font` refuse a target inside it.
 Exit 0 = done, 1 = a check failed, 2 = could not run.
@@ -218,6 +220,13 @@ def has_codepoint(path, cp):
 
 
 def cmd_rupee(path):
+    if os.path.isdir(path):
+        files = sorted(f for f in os.listdir(path) if f.lower().endswith((".ttf", ".otf")))
+        if not files:
+            print(f"no .ttf or .otf file in {path}")
+            return 2
+        codes = [cmd_rupee(os.path.join(path, f)) for f in files]
+        return max(codes)
     try:
         ok = has_codepoint(path, RUPEE)
     except (OSError, ValueError, struct.error) as err:

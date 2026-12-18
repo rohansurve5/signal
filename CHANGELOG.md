@@ -2,6 +2,34 @@
 
 All notable changes to Signal. Versions follow [semver](https://semver.org). The top version must match `.claude-plugin/plugin.json` (the validator checks this).
 
+## [1.2.0] - 2026-12-18
+
+Fixes from a full off-camera dry run (an 8-screen cash book: brief → plan → design → theme + Home → scan).
+
+### Changed
+
+- **The plan checker takes the screen count the owner asked for.** A brief that says "8 screens" puts
+  `**Screens asked for:** 8` in the recipe and the plan (or `check_plan.py --screens 8`), and the MVP must be
+  exactly 8. With no count it is still 15–25. It fails on 0 screens, on a count that differs from the brief,
+  and on any MVP screen whose spec does not name its empty, loading and error states. The tab map takes
+  3–5 tabs (none for a 1–2 screen app), and a plan with every screen in the MVP needs no roadmap groups.
+- **Setup speaks the student's language: Marathi, Hindi or English.** Claude passes the language of the
+  student's message once (`check_laptop.py --lang hi`); `scripts/lang.py` saves it, and every setup script
+  message and the setup screen follow it. No hard-coded Marathi. Marathi and Hindi keep the English tech
+  words people say (स्टेप, लाइन, permission, accept). `/signal:start`, the planner and the designer also
+  answer in the owner's language; the files they write stay in English.
+- `design_tools.py rupee` also takes a font folder, so no one types a bracketed variable-font file name.
+- `/signal:start`: the recipe is saved as `app-plans/recipe.md`, and an empty folder is never asked "do you
+  have a plan?" (this command makes it).
+- The Flutter undo copy in `~/signal-setup` brings the scripts it imports.
+
+### Added
+
+- **Node in setup.** A **Node.js** row (✓ at 18 or newer, which the design list needs) and
+  `scripts/install_node.py`: the newest LTS `.tar.gz` from nodejs.org, SHA-256 checked against its
+  `SHASUMS256.txt`, unpacked into `~/develop/node`, one marked PATH block with an undo, the same way as
+  Flutter. No Homebrew, no `.pkg`, no sudo. Tests use a fake release and a fake PATH only.
+
 ## [1.1.0] - 2026-12-18
 
 A design step between the plan and the build.

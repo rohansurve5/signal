@@ -28,7 +28,9 @@ Signal Core still applies. This skill only designs. Building the theme is build 
    darker version of one for the missing theme, and the body table says which.
 5. **Free fonts only.** OFL or Apache-2.0 from Google Fonts, bundled in the app, and proven to draw
    ₹. A paid or brand font is replaced by the source file's own suggested substitute.
-6. **Plain, simple English.** Short lines. Say what the owner will see.
+6. **Plain, simple words.** Talk to the owner in the language they write in (Marathi, Hindi or
+   English; Marathi and Hindi keep the English tech words people say). `DESIGN.md` and `screens.md`
+   stay in English so the checker and the build can read them. Short lines. Say what the owner will see.
 
 ## Files in this skill
 
@@ -97,7 +99,8 @@ Read `references/web-to-flutter.md` and the whole source file. Then ask the owne
 
 Then:
 
-1. Fonts: run `design_tools.py font "<Family>" <app folder>`, then `design_tools.py rupee <Regular .ttf>`.
+1. Fonts: run `design_tools.py font "<Family>" <app folder>`, then `design_tools.py rupee <app folder>/assets/fonts/<dir>`
+   (the folder the font step printed: it checks every file, so no bracketed file name to type).
    Follow section 4 of the reference until a family passes both. Paste both outputs.
 2. Write `<app>/design/DESIGN.md` in the format of reference section 7: copy the 4 attribution lines
    from the source unchanged, map colours (section 1), build the missing theme (section 2), the type
