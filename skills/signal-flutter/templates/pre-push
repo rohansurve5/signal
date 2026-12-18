@@ -1,0 +1,38 @@
+#!/bin/sh
+# Signal pre-push gate for a Flutter app. The push goes ahead only when no secret file is tracked
+# and ./verify passes (format, analyze, tests, release build with the release guard).
+# Install (per project, nothing global):
+#   mkdir -p .githooks && cp <signal-flutter>/templates/pre-push .githooks/pre-push
+#   chmod +x .githooks/pre-push && git config core.hooksPath .githooks
+# Never bypass it with --no-verify. Fix what it found.
+
+# Branch rule (development -> uat -> production): runs when setup_branches.py installed branch-guard.
+if [ -x "$(dirname "$0")/branch-guard" ]; then
+  "$(dirname "$0")/branch-guard" "$@" || exit 1
+fi
+
+root="$(git rev-parse --show-toplevel)" || exit 1
+cd "$root" || exit 1
+
+secrets="$(git ls-files | grep -E '(^|/)(key\.properties|[^/]*\.(jks|keystore|p12|pem)|\.env(\.[^/]*)?|[^/]*service[-_]?account[^/]*\.json)$' | grep -vE '\.example$')"
+if [ -n "$secrets" ]; then
+  echo "Signal: push blocked. These secret files are tracked by git:"
+  echo "$secrets" | sed 's/^/  /'
+  echo "Remove them from the index (git rm --cached <file>), add them to .gitignore, and treat"
+  echo "their contents as leaked if they were ever pushed."
+  exit 1
+fi
+
+if [ ! -x ./verify ]; then
+  echo "Signal: push blocked. There is no executable ./verify in $(basename "$root")."
+  echo "        Copy it from signal-flutter/templates/verify."
+  exit 1
+fi
+
+echo "Signal: running ./verify before push (includes a release build, so it takes a few minutes)..."
+if ./verify; then
+  echo "Signal: verify passed, pushing."
+  exit 0
+fi
+echo "Signal: push blocked, because ./verify failed. Fix the failures above, then push again."
+exit 1

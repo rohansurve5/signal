@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Signal setup: install Android Studio on a Mac, one step at a time.
+
+  install --student-accepted-terms   ONLY after the student clicked "मी accept करतो" on the terms card
+                                     and said हो in chat. Downloads the official .dmg for the Mac's chip
+                                     from developer.android.com/studio, checks its SHA-256 (from the same
+                                     page), copies "Android Studio.app" into Applications, verifies the
+                                     app's code signature, then deletes the .dmg.
+  open-wizard                        opens Android Studio so its Setup Wizard starts (the student clicks).
+  after-wizard                       after the wizard: adds the official command-line tools if missing
+                                     (checksum from the same page), then re-checks.
+
+Never: sudo, a password, overwriting an existing Android Studio, deleting anything except a download
+this script made (a broken one, or a good one after a good install). macOS only. Python stdlib only.
+"""
+
+import argparse
+import glob
+import html
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import downloads  # sibling script: resumable download, retries, log
+import install_flutter as common  # sibling script: status(), out_dir(), remove_own()
+
+PAGE = os.environ.get("SIGNAL_STUDIO_PAGE", "https://developer.android.com/studio")
+TERMS = "https://developer.android.com/studio/terms"
+APP = "Android Studio.app"
+OK, STOP, FAILED, EXISTS, REFUSED, NOT_YET = 0, 2, 3, 4, 5, 6
+
+
+def status(stage, message, percent=None, error=False):
+    common.status(stage, message, percent, error, tool="studio")
+
+
+def stop(code, message):
+    status("error", message, error=True)
+    return code
+
+
+def arch():
+    return "arm" if platform.machine() == "arm64" else "intel"
+
+
+def parse_page(text):
+    """{filename: (url, sha256)} for the Mac .dmg files and Mac command-line tools on the download page."""
+    urls = {os.path.basename(u): u for u in re.findall(r'(?:https|file)://[^"\'\s<>]+\.(?:dmg|zip)', text)}
+    flat = html.unescape(re.sub(r"<[^>]+>", " | ", text))
+    found = {}
+    pat = r"(android-studio-[\w.-]+?-mac(?:_arm)?\.dmg|commandlinetools-mac_(?:arm64|x86_64)-\d+_latest\.zip)" \
+          r"[\s|]+[\d.]+\s*[GM]B[\s|]+([0-9a-f]{64})"
+    for name, sha in re.findall(pat, flat):
+        if name in urls and name not in found:
+            found[name] = (urls[name], sha)
+    return found
+
+
+def pick(found, kind):
+    """kind 'dmg' or 'cmdline' → (name, url, sha) for this Mac's chip."""
+    for name, (url, sha) in found.items():
+        if kind == "dmg" and name.endswith(".dmg") and (name.endswith("_arm.dmg") == (arch() == "arm")):
+            return name, url, sha
+        if kind == "cmdline" and name.startswith("commandlinetools-mac_") and \
+                (("arm64" in name) == (arch() == "arm")):
+            return name, url, sha
+    raise LookupError(f"no {kind} for this Mac on the download page")
+
+
+def fetch_page():
+    with urllib.request.urlopen(PAGE, timeout=60) as r:
+        return r.read().decode("utf-8", errors="replace")
+
+
+def get_file(name, url, want, label):
+    """Resumable download into ~/signal-setup/downloads with retries, SHA-256 and a log (downloads.py)."""
+    dest = os.path.join(common.out_dir(), "downloads", name)
+    return downloads.fetch(url, dest, want, out_dir=common.out_dir(), label=label, tool="studio", status=status)
+
+
+def download_problem(problem, what, name):
+    if problem == "checksum":
+        return "Download केलेली file खराब आहे (checksum जुळत नाही). नंतर पुन्हा प्रयत्न करा."
+    return downloads.fail_message(what, os.path.join(common.out_dir(), "downloads", name))
+
+
+def apps_dirs(given):
+    if given:
+        return [given]
+    return ["/Applications", os.path.join(common.home(), "Applications")]
+
+
+def installed_app(given=None):
+    for d in apps_dirs(given):
+        p = os.path.join(d, APP)
+        if os.path.exists(p):
+            return p
+    return ""
+
+
+def run(cmd, timeout=600):
+    return subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, timeout=timeout)
+
+
+def install(accepted, apps_dir=None):
+    if not accepted:
+        print("Refusing: the student has not accepted the Android Studio terms on the card "
+              "(--student-accepted-terms missing). Nothing was run.")
+        return REFUSED
+    if platform.system() != "Darwin":
+        return stop(STOP, "Android Studio install अजून फक्त Mac वर आहे.")
+    have = installed_app(apps_dir)
+    if have:
+        return stop(EXISTS, f"Android Studio आधीच आहे ({have}). मी त्याला हात लावणार नाही.")
+    # /Applications if this user can write there (no password); else ~/Applications (also no password).
+    target_dir = apps_dir or ("/Applications" if os.access("/Applications", os.W_OK)
+                              else os.path.join(common.home(), "Applications"))
+    target = os.path.join(target_dir, APP)
+
+    status("download", "Android Studio download करतोय…", 0)
+    try:
+        name, url, want = pick(parse_page(fetch_page()), "dmg")
+    except (OSError, LookupError) as e:
+        return stop(FAILED, f"Android Studio चं download page मिळालं नाही (इंटरनेट?). {e}")
+    dmg, problem = get_file(name, url, want, "Android Studio download करतोय…")
+    if not dmg:
+        return stop(FAILED, download_problem(problem, "Android Studio", name))
+
+    status("copy", f"Android Studio {os.path.basename(target_dir)} मध्ये copy करतोय… Mac ने password किंवा click "
+                   "मागितलं तर ते तुम्ही स्वतः करा. Claude password कधीच टाकणार नाही.")
+    mnt = os.path.join(common.out_dir(), f"mnt-{os.getpid()}")
+    os.makedirs(mnt, exist_ok=True)
+    att = run(["/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", mnt, dmg])
+    if att.returncode != 0:
+        os.rmdir(mnt)  # the empty folder this script made
+        return stop(FAILED, "Download केलेली file उघडता आली नाही. " + att.stdout[-200:])
+    try:
+        src = os.path.join(mnt, APP)
+        if not os.path.isdir(src):
+            apps = glob.glob(os.path.join(mnt, "*.app"))
+            src = apps[0] if apps else ""
+        if not src:
+            return stop(FAILED, "Download मध्ये Android Studio.app सापडलं नाही.")
+        os.makedirs(target_dir, exist_ok=True)
+        cp = run(["/usr/bin/ditto", src, target], timeout=1800)
+        if cp.returncode != 0:
+            return stop(FAILED, "Copy नीट झालं नाही. " + cp.stdout[-200:])
+    finally:
+        run(["/usr/bin/hdiutil", "detach", mnt], timeout=120)
+        if os.path.isdir(mnt) and not os.listdir(mnt):
+            os.rmdir(mnt)  # the empty folder this script made
+
+    status("verify", "Android Studio नीट copy झालं का ते तपासतोय (code signature)…")
+    sig = run(["/usr/bin/codesign", "--verify", "--deep", "--strict", target], timeout=1800)
+    if sig.returncode != 0:
+        return stop(FAILED, "Android Studio चा code signature जुळत नाही. शिक्षकांना विचारा. " + sig.stdout[-200:])
+
+    common.remove_own(dmg)  # good install: the ~1.5 GB .dmg is no longer needed
+    status("wizard", "Android Studio install झालं. आता Setup Wizard: screen वरचं card पाहा, एका वेळी एक click.")
+    print(f"Installed: {target}")
+    return OK
+
+
+def open_wizard(apps_dir=None):
+    app = installed_app(apps_dir)
+    if not app:
+        return stop(STOP, "Android Studio सापडलं नाही. आधी install करा.")
+    status("wizard", "Android Studio उघडतोय. Setup Wizard: screen वरचं card पाहा, एका वेळी एक click.")
+    run(["/usr/bin/open", app], timeout=60)
+    return OK
+
+
+def after_wizard(owner=False):
+    sys.path.insert(0, HERE)
+    import check_laptop as cl  # sibling script
+    sdk = cl.sdk_home()
+    if not sdk or not glob.glob(os.path.join(sdk, "platforms", "android-*")):
+        return stop(NOT_YET, "Android SDK अजून आलं नाही. Setup Wizard मध्ये Finish दाबलं का? मग पुन्हा तपासू.")
+    latest = os.path.join(sdk, "cmdline-tools", "latest")
+    if not os.path.exists(os.path.join(latest, "bin", "sdkmanager")):
+        if os.path.lexists(latest):
+            return stop(EXISTS, f"{latest} आधीच आहे पण त्यात sdkmanager नाही. मी त्याला हात लावणार नाही.")
+        status("cmdline", "Command-line Tools download करतोय…", 0)
+        try:
+            name, url, want = pick(parse_page(fetch_page()), "cmdline")
+        except (OSError, LookupError) as e:
+            return stop(FAILED, f"Download page मिळालं नाही (इंटरनेट?). {e}")
+        z, problem = get_file(name, url, want, "Command-line Tools download करतोय…")
+        if not z:
+            return stop(FAILED, download_problem(problem, "Command-line Tools", name))
+        tmp = os.path.join(sdk, "cmdline-tools", f".signal-unzip-{os.getpid()}")
+        os.makedirs(tmp)
+        uz = run(["/usr/bin/unzip", "-q", "-n", z, "-d", tmp])
+        inner = os.path.join(tmp, "cmdline-tools")
+        if uz.returncode != 0 or not os.path.isdir(inner):
+            return stop(FAILED, "Command-line Tools unzip नीट झालं नाही.")
+        os.rename(inner, latest)  # layout from developer.android.com/tools/sdkmanager: cmdline-tools/latest/
+        os.rmdir(tmp)  # now empty: the folder this script made
+        common.remove_own(z)
+    run([sys.executable, os.path.join(HERE, "check_laptop.py"), "--out", common.out_dir()] +
+        (["--owner"] if owner else []), timeout=600)
+    status("done", "Android Studio, SDK आणि Command-line Tools तयार ✓", 100)
+    return OK
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Install Android Studio for Signal setup (macOS).")
+    ap.add_argument("step", choices=("install", "open-wizard", "after-wizard"))
+    ap.add_argument("--student-accepted-terms", action="store_true",
+                    help="ONLY after the student clicked 'मी accept करतो' on the terms card and said हो in chat")
+    ap.add_argument("--apps-dir", help="install into this folder instead of /Applications (tests only)")
+    ap.add_argument("--owner", action="store_true")
+    a = ap.parse_args(argv)
+    if a.step == "install":
+        return install(a.student_accepted_terms, a.apps_dir)
+    if a.step == "open-wizard":
+        return open_wizard(a.apps_dir)
+    return after_wizard(a.owner)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

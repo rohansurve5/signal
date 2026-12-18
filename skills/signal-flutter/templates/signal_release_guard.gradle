@@ -1,0 +1,138 @@
+// Signal release guard, for Flutter apps and Kotlin (native Android) apps.
+//
+// Copy to android/app/signal_release_guard.gradle (Flutter) or app/ (Kotlin), then apply it as the
+// LAST line of the app module's build file:
+//     apply(from = "signal_release_guard.gradle")     // build.gradle.kts
+//     apply from: "signal_release_guard.gradle"       // build.gradle
+//
+// A release bundle or APK is refused (the build fails) when:
+//   before the build
+//     1. release has no signing config, signs with the debug key, or its keystore is missing
+//     2. the keystore file sits inside the repository
+//     3. the release build type is debuggable
+//     4. R8 (code shrinking) is off for release
+//   after the build (reads the artifact itself, not the source)
+//     5. Google's test ad publisher ID is in the compiled app or its manifest
+//     6. a SIGNAL_DEBUG_ marker (debug-only code) is in the compiled app
+//     7. Flutter only: the build stamp is the sandbox one, or no stamp is found at all
+//        (lib/build_stamp.dart; build with --dart-define=APP_ENV=production)
+// After a refusal the artifact is deleted, so nothing unchecked is left to upload.
+// Debug and profile builds are never checked. There is no switch to turn a check off: a refusal
+// is a finding to fix, not a gate to bypass.
+
+import java.util.zip.ZipFile
+
+def guardTasks = ["bundleRelease", "assembleRelease"]
+def testAdPublisher = "ca-app-pub-3940256099942544"
+def debugMarker = "SIGNAL_DEBUG_"
+def stampProduction = "SIGNAL_STAMP_PRODUCTION"
+def stampSandbox = "SIGNAL_STAMP_SANDBOX"
+
+def refuse = { List<String> problems ->
+    def lines = problems.collect { "  - " + it }.join("\n")
+    throw new GradleException("Signal release guard: BUILD REFUSED\n" + lines +
+            "\nFix the cause. Never remove or weaken this guard to get a build out.")
+}
+
+// The repository root: the nearest folder above this module that holds .git.
+def repoRoot = {
+    File dir = project.projectDir
+    while (dir != null && !new File(dir, ".git").exists()) {
+        dir = dir.parentFile
+    }
+    return dir ?: project.rootProject.projectDir
+}
+
+def insideFolder = { File file, File folder ->
+    def f = file.canonicalPath
+    def d = folder.canonicalPath + File.separator
+    return f.startsWith(d)
+}
+
+// ---- before the build ------------------------------------------------------------------------
+project.gradle.taskGraph.whenReady { graph ->
+    def releasing = graph.allTasks.any { it.project == project && guardTasks.contains(it.name) }
+    if (!releasing) {
+        return
+    }
+    def problems = []
+    def release = project.android.buildTypes.getByName("release")
+    def signing = release.signingConfig
+    if (signing == null) {
+        problems << "release has no signing config. Point it at the upload key through a gitignored key.properties."
+    } else if (signing.name == "debug" || signing.storeFile?.name == "debug.keystore") {
+        problems << "release is signed with the debug key. Use the upload key (key.properties)."
+    } else if (signing.storeFile == null || !signing.storeFile.exists()) {
+        problems << "the release keystore file is missing. Check storeFile in key.properties."
+    } else {
+        if (insideFolder(signing.storeFile, repoRoot())) {
+            problems << "the keystore is inside the repository. Move it outside and back it up in two places."
+        }
+        if (!signing.storePassword || !signing.keyAlias || !signing.keyPassword) {
+            problems << "key.properties is missing storePassword, keyAlias or keyPassword."
+        }
+    }
+    if (release.debuggable) {
+        problems << "the release build type is debuggable."
+    }
+    // A stale mapping.txt from an earlier build proves nothing, so ask the task graph instead.
+    if (!graph.allTasks.any { it.project == project && it.name.startsWith("minifyReleaseWith") }) {
+        problems << "R8 is off for release (no minifyReleaseWith... task). Keep code shrinking on."
+    }
+    if (!problems.isEmpty()) {
+        refuse(problems)
+    }
+}
+
+// ---- after the build: read the artifact ---------------------------------------------------------
+def utf16 = { String s -> new String(s.getBytes("UTF-16LE"), "ISO-8859-1") }
+
+def scanArtifact = { File artifact ->
+    def problems = []
+    def zip = new ZipFile(artifact)
+    try {
+        def entries = Collections.list(zip.entries())
+        def dartLibs = entries.findAll { it.name.endsWith("/libapp.so") }
+        def manifests = entries.findAll { it.name.endsWith("AndroidManifest.xml") }
+        (dartLibs + manifests).each { entry ->
+            def text = new String(zip.getInputStream(entry).bytes, "ISO-8859-1")
+            if (text.contains(testAdPublisher) || text.contains(utf16(testAdPublisher))) {
+                problems << "${artifact.name} ${entry.name}: Google's test ad ID is in the release build."
+            }
+            if (text.contains(debugMarker) || text.contains(utf16(debugMarker))) {
+                problems << "${artifact.name} ${entry.name}: a ${debugMarker} marker (debug-only code) is in the release build."
+            }
+        }
+        dartLibs.each { entry ->
+            def text = new String(zip.getInputStream(entry).bytes, "ISO-8859-1")
+            if (text.contains(stampSandbox)) {
+                problems << "${artifact.name} ${entry.name}: the build stamp is SANDBOX. Build with --dart-define=APP_ENV=production."
+            } else if (!text.contains(stampProduction)) {
+                problems << "${artifact.name} ${entry.name}: no build stamp found, so this search can't be trusted. Use lib/build_stamp.dart in live code."
+            }
+        }
+    } finally {
+        zip.close()
+    }
+    return problems
+}
+
+project.tasks.matching { guardTasks.contains(it.name) }.configureEach { task ->
+    task.doLast {
+        def outputs = project.layout.buildDirectory.get().asFile
+        def folder = task.name == "bundleRelease" ? new File(outputs, "outputs/bundle/release")
+                                                  : new File(outputs, "outputs/apk/release")
+        def artifacts = (folder.listFiles() ?: []).findAll { it.name.endsWith(".aab") || it.name.endsWith(".apk") }
+        def problems = []
+        if (artifacts.isEmpty()) {
+            problems << "no release artifact found in ${folder}."
+        }
+        artifacts.each { problems.addAll(scanArtifact(it)) }
+        if (!problems.isEmpty()) {
+            artifacts.each { it.delete() }
+            problems << "the artifact was deleted, so it can't be uploaded by mistake."
+            refuse(problems)
+        }
+        println("Signal release guard: passed for ${artifacts.size()} artifact(s) (signing, test ads, debug markers, build stamp, R8).")
+    }
+}

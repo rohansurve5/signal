@@ -1,0 +1,3 @@
+#!/bin/sh
+# The one full check for Signal: validator + privacy scan + all tests + quality bar. Used by the pre-push hook.
+exec python3 "$(cd "$(dirname "$0")" && pwd)/tools/verify.py" "$@"

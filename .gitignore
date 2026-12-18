@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editor
+.DS_Store
+*.swp
+
+# Private: the Phase 1 audit names real apps, paths and security findings. It never leaves this machine.
+docs/01-audit-report.md
+
+# Session state written by Claude when context runs low (see skills/signal-core/references/handoff.md)
+/HANDOFF.md
+
+# Claude Code personal settings (this repo keeps its rules in .claude/CLAUDE.md, which is committed)
+.claude/settings.local.json
+
+# Local scratch files. Never committed (they can hold real data).
+/.scratch/

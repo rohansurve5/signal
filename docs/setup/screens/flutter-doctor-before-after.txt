@@ -1,0 +1,19 @@
+flutter doctor on the owner's Mac, 2026-11-20 (first 4 lines).
+
+=== BEFORE (20:37, licences 7/8) ===
+Doctor summary (to see all details, run flutter doctor -v):
+[✓] Flutter (Channel stable, 3.38.5, on macOS 26.5.2 25F84 darwin-arm64, locale en-US)
+[!] Android toolchain - develop for Android devices (Android SDK version 36.0.0)
+    ! Some Android licenses not accepted. To resolve this, run: flutter doctor --android-licenses
+
+=== Accept step (20:39, after the owner clicked 'मी accept करतो' and replied हो) ===
+licences.py accept --student-accepted --ids microxr-sysimage-license
+microxr-sysimage-license: accepted
+All SDK package licenses accepted.
+
+=== AFTER (20:40) ===
+Doctor summary (to see all details, run flutter doctor -v):
+[✓] Flutter (Channel stable, 3.38.5, on macOS 26.5.2 25F84 darwin-arm64, locale en-US)
+[✓] Android toolchain - develop for Android devices (Android SDK version 36.0.0)
+[!] Xcode - develop for iOS and macOS
+(Xcode [!] is iOS only: not needed for this course, see SETUP-PLAN section 8.)

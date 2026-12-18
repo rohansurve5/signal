@@ -1,0 +1,8 @@
+{
+  "db": {"rules": [{"path": "swaps", "read": "view", "write": "owner"}, {"path": "swaps/{self}", "read": "view", "write": "interact"}]},
+  "user": {},
+  "sample": {},
+  "mcp": {"servers": [{"server": "Mail", "tools": ["send_message"]}]},
+  "downloads": true,
+  "desktop": {}
+}

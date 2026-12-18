@@ -1,0 +1,30 @@
+name: demo_invoice
+description: Fixture Flutter app (manifest only).
+version: 1.2.0+5
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.0.0
+  go_router: ^16.0.0
+  drift: ^2.20.0
+  shared_preferences: ^2.3.0
+  google_mobile_ads: ^5.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  mocktail: ^1.0.0
+  flutter_lints: ^5.0.0
+
+flutter:
+  generate: true
+  uses-material-design: true

@@ -1,0 +1,11 @@
+{
+  "name": "demo-saas",
+  "private": true,
+  "scripts": { "dev": "next dev", "build": "next build", "test": "vitest run" },
+  "dependencies": {
+    "next": "15.5.0", "react": "19.1.0", "react-dom": "19.1.0",
+    "drizzle-orm": "^0.44.0", "@neondatabase/serverless": "^1.0.0",
+    "next-auth": "5.0.0-beta.29", "zod": "^4.0.0"
+  },
+  "devDependencies": { "typescript": "^5.6.0", "vitest": "^3.0.0", "@playwright/test": "^1.50.0" }
+}

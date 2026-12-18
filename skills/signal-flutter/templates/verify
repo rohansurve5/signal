@@ -1,0 +1,103 @@
+#!/bin/sh
+# Signal verify for a Flutter app: the one full check. The pre-push hook runs it, and so does
+# tool/release.sh. Exit 0 only when every step passes. No step can be skipped.
+#
+#   1. no secrets tracked by git (keystores, key.properties, .env, service-account keys)
+#   2. format check (dart format)
+#   3. flutter analyze (must be "No issues found")
+#   4. flutter test, with line coverage REPORTED (never a pass/fail threshold)
+#   5. the real release build, with the Signal release guard inside Gradle
+#
+# Copy to the project root as ./verify and chmod +x it.
+
+# all     = every tracked Dart file must be formatted (new apps).
+# changed = only Dart files changed since the main branch (an existing app that was never
+#           formatted; never format the whole project in an unrelated task).
+FORMAT_SCOPE=all
+MAIN_BRANCH=main
+
+cd "$(dirname "$0")" || exit 1
+RESULTS=""
+FAILED=0
+record() { # $1 = PASS|FAIL|NOT RUN, $2 = step and detail
+  RESULTS="${RESULTS}  $1  $2
+"
+  [ "$1" = "PASS" ] || FAILED=1
+}
+LOG="$(mktemp)"
+trap 'rm -f "$LOG"' EXIT
+
+echo "== 1. Secrets tracked by git"
+SECRETS="$(git ls-files | grep -E '(^|/)(key\.properties|[^/]*\.(jks|keystore|p12|pem)|\.env(\.[^/]*)?|[^/]*service[-_]?account[^/]*\.json)$' | grep -vE '\.example$')"
+if [ -n "$SECRETS" ]; then
+  echo "$SECRETS"
+  echo "These files must never be in git. Remove them from the index and add them to .gitignore."
+  record FAIL "secrets: $(echo "$SECRETS" | wc -l | tr -d ' ') secret file(s) tracked"
+else
+  record PASS "secrets: none tracked"
+fi
+
+echo "== 2. Format ($FORMAT_SCOPE)"
+GENERATED='(\.g|\.freezed|\.mocks|\.gr)\.dart$|(^|/)generated/'
+if [ "$FORMAT_SCOPE" = "changed" ]; then
+  BASE="$(git merge-base HEAD "$MAIN_BRANCH" 2>/dev/null || git rev-parse HEAD)"
+  FILES="$( (git diff --name-only --diff-filter=ACMR "$BASE" -- '*.dart'; git ls-files --others --exclude-standard -- '*.dart') | sort -u | grep -vE "$GENERATED")"
+else
+  FILES="$( (git ls-files -- '*.dart'; git ls-files --others --exclude-standard -- '*.dart') | sort -u | grep -vE "$GENERATED")"
+fi
+if [ -z "$FILES" ]; then
+  record PASS "format: no Dart files in scope"
+elif echo "$FILES" | tr '\n' '\0' | xargs -0 dart format --output=none --set-exit-if-changed >"$LOG" 2>&1; then
+  record PASS "format: $(echo "$FILES" | wc -l | tr -d ' ') file(s) formatted"
+else
+  grep -E '^Changed' "$LOG" | head -20
+  record FAIL "format: files need 'dart format' (listed above)"
+fi
+
+echo "== 3. Analyze"
+flutter pub get >"$LOG" 2>&1 || cat "$LOG"
+if flutter analyze >"$LOG" 2>&1; then
+  record PASS "analyze: $(tail -1 "$LOG" | sed 's/^ *//')"
+else
+  cat "$LOG"
+  record FAIL "analyze: $(grep -Eo '[0-9]+ issues? found' "$LOG" | tail -1)"
+fi
+
+echo "== 4. Tests"
+rm -f coverage/lcov.info
+if flutter test --coverage >"$LOG" 2>&1; then
+  TESTS="$(grep -Eo '\+[0-9]+' "$LOG" | tail -1 | tr -d '+')"
+  COVER="not measured"
+  if [ -f coverage/lcov.info ]; then
+    COVER="$(awk -F: '/^LF:/{f+=$2} /^LH:/{h+=$2} END{if(f>0) printf "%.1f%% of lines", 100*h/f; else print "no lines"}' coverage/lcov.info)"
+  fi
+  record PASS "tests: ${TESTS:-0} passed; coverage ${COVER} (reported, not gated)"
+else
+  tail -40 "$LOG"
+  record FAIL "tests: failures (see above)"
+fi
+
+echo "== 5. Release build (Signal release guard runs inside Gradle)"
+if [ "$FAILED" -ne 0 ]; then
+  record "NOT RUN" "release build: an earlier step failed"
+elif flutter build appbundle --release --dart-define=APP_ENV=production >"$LOG" 2>&1; then
+  grep -E 'Signal release guard' "$LOG"
+  record PASS "release build: $(grep -Eo 'Built [^ ]+\.aab[^)]*\)' "$LOG" | tail -1)"
+else
+  if grep -q 'What went wrong' "$LOG"; then
+    sed -n '/What went wrong/,/^\* Try/p' "$LOG" | head -40
+  else
+    tail -30 "$LOG"
+  fi
+  record FAIL "release build: refused or failed (see above)"
+fi
+
+echo
+echo "== Summary"
+printf "%s" "$RESULTS"
+if [ "$FAILED" -eq 0 ]; then
+  echo "verify: PASSED"
+  exit 0
+fi
+echo "verify: FAILED"
+exit 1

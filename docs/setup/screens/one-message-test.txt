@@ -1,0 +1,79 @@
+One-message test, 2026-11-20 20:11:45-20:12:32 (macOS, Apple chip). Fresh chat: claude -p, stream-json transcript, made readable.
+Allowed tools (stand-in for the student's 'Allow' clicks): Bash(claude plugin:*), Bash(python3:*), Read.
+Home folder shown as ~ and the local repo path as <local repo> (privacy rule). Long results cut at 900 chars.
+
+=== The message pasted (marketplace source = local repo for this test) ===
+Set up my laptop with Signal. Do all of this in this chat, one step at a time:
+1. Run: claude plugin marketplace add "<local repo>"
+   (if it says the marketplace is already added, carry on)
+2. Run: claude plugin install signal-by-rohan@signal-by-rohan
+3. Run: claude plugin list --json and find the "installPath" of signal-by-rohan@signal-by-rohan.
+4. Read skills/setup/SKILL.md inside that folder and follow it now, in this same chat. Do not ask me to type /reload-plugins or to open a new chat.
+Talk to me in simple Marathi.
+
+=== Transcript ===
+[chat start] session=a4bd508d
+
+> CLAUDE: पहिलं पाऊल: marketplace जोडतोय.
+
+> TOOL Bash: {"command": "claude plugin marketplace add \"<local repo>\"", "description": "Add local Signal plugin marketplace"}
+  RESULT: Adding marketplace…✔ Successfully added marketplace: signal-by-rohan (declared in user settings)
+
+> TOOL Bash: {"command": "claude plugin install signal-by-rohan@signal-by-rohan", "description": "Install Signal plugin"}
+  RESULT: Installing plugin "signal-by-rohan@signal-by-rohan"...✔ Successfully installed plugin: signal-by-rohan@signal-by-rohan (scope: user)
+
+> TOOL Bash: {"command": "claude plugin list --json | python3 -c \"import json,sys; d=json.load(sys.stdin); d=d if isinstance(d,list) else d.get('plugins',d); [print(p.get('installPath')) for p in d if 'signal-by-rohan' in str(p.get('id',p.get('name','')))]\"", "description": "Find install path of Signal plugin"
+  RESULT: ~/.claude/plugins/cache/signal-by-rohan/signal-by-rohan/0.3.0
+
+> TOOL Read: {"file_path": "~/.claude/plugins/cache/signal-by-rohan/signal-by-rohan/0.3.0/skills/setup/SKILL.md"}
+  RESULT: 1	---
+2	name: setup
+3	description: Read-only laptop check for Flutter + Android (Git, Flutter, Android Studio, SDK, licences, Java, emulator, virtual phone, Signal). Opens a ✓ / ✗ screen. For /signal-by-rohan:setup.
+4	argument-hint: "[owner]"
+5	license: MIT
+6	---
+7	
+8	# Signal Setup: laptop check
+9	
+10	The student has never coded. They pasted one message, and it ran this skill. This version **only
+11	checks**: it shows the truth about the laptop as ✓ / ✗ rows and installs nothing. Installing comes in
+12	a later version, after the owner approves it (see `docs/setup/SETUP-PLAN.md` in the Signal repo).
+13	
+14	## Hard rules
+15	
+16	1. **Read-only.** Never install, update, delete, move, or change PATH, settings, or licences. Never
+17	   run `sudo`. Never ask for, type, or store a password. If the student offers one, say: "पासवर्ड
+18	   मला कधीच सांगू नका." ("Never tell me your password.")
+19	2
+
+> TOOL Bash: {"command": "python3 \"~/.claude/plugins/cache/signal-by-rohan/signal-by-rohan/0.3.0/skills/setup/scripts/check_laptop.py\" --open", "description": "Run the read-only laptop check", "timeout": 180000}
+  RESULT: ✓ Operating system         macOS 26.5.2                 macOS चालेल.
+✓ Processor                Apple chip (arm64)           प्रोसेसर चालेल.
+✗ Free disk space          12 GB मोकळी                  किमान 16 GB मोकळी जागा लागते. आधी जागा मोकळी करा.
+✓ Memory (RAM)             16 GB                        RAM पुरेशी आहे.
+✓ Git                      2.50.1                       Git आहे.
+✓ Flutter SDK              3.38.5 · stable              Flutter आहे.
+✓ Android Studio           2026.1                       Android Studio आहे.
+✓ Android SDK              API 37.0                     Android SDK आहे.
+✓ Command-line Tools       12.0                         Command-line Tools आहेत.
+✗ Android licences         7/8 मान्य                    काही licences अजून मान्य नाहीत. तुमचं 'मी मान्य करतो' लागेल.
+✓ Java                     21.0.10                      Java आहे (Android Studio सोबतचा).
+✓ Emulator
+
+> CLAUDE: Signal बसवलं (version 0.3.0). मग laptop तपासला. Browser मध्ये ✓ / ✗ ची screen उघडली आहे.
+
+**निकाल:** 12 ✓ तयार · 0 ! बघायचं · 2 ✗ नाही
+
+- ✗ **Free disk space** (12 GB मोकळी): किमान 16 GB मोकळी जागा लागते. आधी जागा मोकळी करा.
+- ✗ **Android licences** (8 पैकी 7 मान्य): काही licences अजून मान्य नाहीत. तुमचं "मी मान्य करतो" लागेल.
+
+आत्ता काहीही बसवलं नाही. फक्त तपासलं. पुढचं पाऊल, म्हणजे राहिलेल्या गोष्टी बसवणं, Signal च्या पुढच्या version मध्ये येईल.
+
+तपासणीचे निकाल इथे ठेवले आहेत: `~/signal-setup`
+
+[chat end] turns=6 is_error=False permission_denials=0
+
+=== After the chat: result files written by the check ===
+Nov 20 20:12:26 setup-check.js
+Nov 20 20:12:26 setup-check.json
+Nov 20 20:12:26 setup-screen.html

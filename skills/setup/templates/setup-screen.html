@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="mr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Signal Setup</title>
+    <!--
+  Signal setup screen. Open by double-click: no server, no internet.
+  Data comes from setup-check.js in the same folder (written by check_laptop.py). The page reloads
+  that script every 3 seconds, so a new check shows up by itself. The page never runs anything:
+  the licence button only records the student's choice on this page. Claude then asks in chat
+  "card वर accept केलं का?" and runs the accept step only after the student says हो.
+-->
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --card: #ffffff;
+        --ink: #16181d;
+        --muted: #5d6573;
+        --line: #e3e6eb;
+        --accent: #2f5bea;
+        --on-accent: #ffffff;
+        --ok: #157347;
+        --ok-bg: #e3f4ea;
+        --warn: #9a5b00;
+        --warn-bg: #fdf1dc;
+        --plan: #4a5160;
+        --plan-bg: #eceef2;
+        --bad: #b42318;
+        --bad-bg: #fde7e5;
+        --radius: 12px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101216;
+          --card: #181b21;
+          --ink: #eceef2;
+          --muted: #a0a7b4;
+          --line: #2a2f38;
+          --accent: #7c9cff;
+          --on-accent: #0d1220;
+          --ok: #6fd39a;
+          --ok-bg: #173325;
+          --warn: #f2c06b;
+          --warn-bg: #3a2c12;
+          --plan: #b8beca;
+          --plan-bg: #262a32;
+          --bad: #ff9b91;
+          --bad-bg: #3d1a17;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          "Kohinoor Devanagari",
+          "Nirmala UI",
+          "Noto Sans Devanagari",
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 24px 16px 48px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      h1 {
+        font-size: 24px;
+        margin: 0;
+        letter-spacing: -0.01em;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+        margin-top: 18px;
+      }
+      .lead {
+        font-size: 20px;
+        font-weight: 650;
+        margin: 0 0 4px;
+      }
+      .tip {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        border-color: var(--accent);
+      }
+      .tip .icon {
+        flex: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 700;
+      }
+      .tip p {
+        margin: 0;
+      }
+      .tip .big {
+        font-size: 18px;
+        font-weight: 650;
+      }
+      .yes {
+        display: inline-block;
+        padding: 1px 10px;
+        border-radius: 6px;
+        background: var(--accent);
+        color: var(--on-accent);
+        font-weight: 700;
+      }
+      .summary {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .pill {
+        font-size: 14px;
+        padding: 4px 12px;
+        border-radius: 999px;
+      }
+      .pill.ok {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .pill.warning {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .pill.missing {
+        background: var(--bad-bg);
+        color: var(--bad);
+      }
+      ul.rows {
+        list-style: none;
+        margin: 14px 0 0;
+        padding: 0;
+      }
+      ul.rows li {
+        display: grid;
+        grid-template-columns: 34px 1fr auto;
+        gap: 10px;
+        align-items: center;
+        padding: 11px 0;
+        border-top: 1px solid var(--line);
+      }
+      ul.rows li:first-child {
+        border-top: 0;
+      }
+      .mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .ok .mark,
+      .ok .tag {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .warning .mark,
+      .warning .tag {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .missing .mark,
+      .missing .tag {
+        background: var(--bad-bg);
+        color: var(--bad);
+      }
+      .name {
+        font-weight: 600;
+      }
+      .ver {
+        font-weight: 400;
+        color: var(--muted);
+        margin-left: 6px;
+        font-size: 14px;
+      }
+      .detail {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .missing .detail {
+        color: var(--bad);
+      }
+      .warning .detail {
+        color: var(--warn);
+      }
+      .tag {
+        font-size: 12px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .untested {
+        font-size: 11px;
+        color: var(--warn);
+      }
+      .note {
+        background: var(--warn-bg);
+        color: var(--warn);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-top: 14px;
+        font-size: 14px;
+      }
+      .action {
+        border: 2px solid var(--accent);
+      }
+      .action .step {
+        font-size: 13px;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .action h3 {
+        font-size: 22px;
+        margin: 4px 0 6px;
+      }
+      .lic {
+        list-style: none;
+        padding: 0;
+        margin: 12px 0 0;
+      }
+      .lic li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        margin-top: 8px;
+      }
+      .lic code {
+        font:
+          14px ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      .lic a {
+        color: var(--accent);
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      .big-btn {
+        display: block;
+        width: 100%;
+        margin-top: 16px;
+        padding: 14px;
+        font: inherit;
+        font-size: 18px;
+        font-weight: 650;
+        color: var(--on-accent);
+        background: var(--accent);
+        border: 0;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .big-btn[disabled] {
+        background: var(--ok-bg);
+        color: var(--ok);
+        cursor: default;
+      }
+      .steps { list-style: none; padding: 0; margin: 14px 0 0; }
+      .steps li { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+      .steps .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--plan-bg); color: var(--muted); flex: none; }
+      .steps .done .dot { background: var(--ok-bg); color: var(--ok); }
+      .steps .now { font-weight: 650; }
+      .steps .now .dot { background: none; }
+      .steps .todo { color: var(--muted); }
+      .bar { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+      .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+      .err { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+      .skip .mark, .skip .tag { background: var(--plan-bg); color: var(--muted); }
+      .skip .name { color: var(--muted); font-weight: 500; }
+      .after {
+        margin: 12px 0 0;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--ok-bg);
+        color: var(--ok);
+        font-weight: 600;
+      }
+      .spinner {
+        width: 18px;
+        height: 18px;
+        border: 2.5px solid var(--line);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+        display: inline-block;
+        vertical-align: middle;
+        margin-right: 8px;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Signal · लॅपटॉप तयारी</h1>
+        <span class="muted" id="when"></span>
+      </header>
+      <!-- First card: always first, before anything else -->
+      <div class="card tip" id="permission">
+        <span class="icon">!</span>
+        <div>
+          <p class="big">
+            Claude काही वेळा permission मागेल. प्रत्येक वेळी
+            <span class="yes">Yes</span> दाबा.
+          </p>
+          <p class="muted">त्याशिवाय Claude पुढची स्टेप करू शकत नाही.</p>
+        </div>
+      </div>
+      <div id="app">
+        <div class="card">
+          <p class="lead"><span class="spinner"></span>तुमचा लॅपटॉप तपासतोय…</p>
+          <p class="muted">काहीही बदलत नाही. फक्त बघतोय काय आधीच आहे.</p>
+          <!-- Fresh Mac (NOT TESTED): Apple's command-line tools pop-up -->
+          <p class="note" id="fresh-mac">
+            Mac वर popup आला तर <b>Install</b> दाबा. मग इथे परत या.
+          </p>
+        </div>
+      </div>
+    </main>
+    <script>
+      var TAG = { ok: "आहे", warning: "लक्ष द्या", missing: "बाकी", skip: "गरज नाही" };
+      var MARK = { ok: "✓", warning: "!", missing: "✗", skip: "–" };
+      var last = "";
+      var clicked = {};
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+        });
+      }
+      function key(ids) {
+        return "signal-accept:" + ids.join(",");
+      }
+      function wasClicked(ids) {
+        if (clicked[key(ids)]) return true;
+        try {
+          return localStorage.getItem(key(ids)) === "1";
+        } catch (e) {
+          return false;
+        }
+      }
+      function licenceCard(r) {
+        var ids = (r.pending || []).map(function (p) {
+          return p.id;
+        });
+        var done = wasClicked(ids);
+        var h =
+          '<div class="card action" id="licence-card"><div class="step">तुमची स्टेप</div>';
+        h += "<h3>Android licences accept करा</h3>";
+        h +=
+          '<p style="margin:0">Android वापरायला Google च्या या licences accept कराव्या लागतात. आधी वाचा, मग बटन दाबा.</p><ul class="lic">';
+        (r.pending || []).forEach(function (p) {
+          h +=
+            "<li><code>" +
+            esc(p.id) +
+            "</code>" +
+            (p.file
+              ? '<a href="' +
+                esc(p.file) +
+                '" target="_blank">पूर्ण text वाचा ↗</a>'
+              : "") +
+            "</li>";
+        });
+        h += "</ul>";
+        h +=
+          '<button class="big-btn" id="accept-btn" type="button"' +
+          (done ? " disabled" : "") +
+          ">" +
+          (done ? "✓ तुम्ही accept केलं" : "मी accept करतो") +
+          "</button>";
+        if (done)
+          h +=
+            '<p class="after">आता chat मध्ये परत जा. Claude विचारेल "card वर accept केलं का?" तिथे <b>हो</b> लिहा.</p>';
+        else
+          h +=
+            '<p class="muted" style="margin:10px 0 0;text-align:center">बटन दाबलं नाही तर काहीही होणार नाही.</p>';
+        return h + "</div>";
+      }
+      var STEPS = {
+        flutter: [["download", "Download"], ["checksum", "File बरोबर आहे का ते तपासणं"], ["unzip", "Unzip"],
+          ["path", "PATH मध्ये जोडणं"], ["firstrun", "पहिला run (थोडा वेळ लागेल)"], ["done", "झालं"]],
+        studio: [["download", "Download (1.5 GB)"], ["checksum", "File बरोबर आहे का ते तपासणं"],
+          ["copy", "Applications मध्ये copy"], ["verify", "App नीट आहे का ते तपासणं"],
+          ["wizard", "Setup Wizard (तुमचे clicks)"], ["cmdline", "Command-line Tools"], ["done", "झालं"]],
+      };
+      STEPS.emulator = [["find", "योग्य image शोधणं"], ["download", "Image download (2–3 GB)"],
+        ["create", "Virtual phone बनवणं"], ["boot", "पहिल्यांदा चालू करणं"], ["done", "झालं"]];
+      var NAMES = { flutter: "Flutter", studio: "Android Studio", emulator: "Virtual phone" };
+      var PHONE_STEPS = [
+        "Phone वर <b>Settings</b> उघडा → <b>About phone</b>.",
+        "<b>Build number</b> वर 7 वेळा tap करा. 'You are now a developer' दिसेल. (काही phones मध्ये: Software information → Build number.)",
+        "मागे या → <b>System</b> → <b>Developer options</b> उघडा.",
+        "<b>USB debugging</b> चालू करा.",
+        "Cable ने phone लॅपटॉपला लावा.",
+        "Phone वर 'Allow USB debugging?' येईल: <b>Always allow</b> वर tick करा आणि <b>Allow</b> दाबा.",
+        "झालं! आता chat मध्ये Claude ला <b>झालं</b> सांगा. Claude phone तपासेल.",
+      ];
+      var phoneAt = 0;
+      try { phoneAt = parseInt(localStorage.getItem("signal-phone-step") || "0", 10) || 0; } catch (e) {}
+      function phoneCard(r) {
+        var i = Math.min(phoneAt, PHONE_STEPS.length - 1);
+        var h = '<div class="card action" id="phone-card"><div class="step">तुमची स्टेप · ' + (i + 1) + " / " + PHONE_STEPS.length + "</div>";
+        h += "<h3>Android phone जोडा</h3><p style=\"margin:0;font-size:18px\">" + PHONE_STEPS[i] + "</p>";
+        if (i < PHONE_STEPS.length - 1) h += '<button class="big-btn" id="phone-next" type="button">झालं → पुढची स्टेप</button>';
+        else if (r.reason) h += '<p class="err">' + esc(r.reason) + "</p>";
+        return h + "</div>";
+      }
+      function doneCard(d) {
+        var h = '<div class="card" style="text-align:center;padding:28px 18px" id="all-done">';
+        h += '<div style="width:76px;height:76px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:40px;background:var(--ok-bg);color:var(--ok)">✓</div>';
+        h += '<h3 style="font-size:30px;margin:0 0 6px">सगळं तयार आहे</h3>';
+        h += '<p class="muted" style="margin:0">तुमचा लॅपटॉप Flutter ॲप बनवायला तयार आहे' + (d.phone === "yes" ? ": तुमचा phone जोडलेला आहे." : ": virtual phone चालू होऊन पाहिला.") + "</p>";
+        if ((d.doctor || []).length)
+          h += '<pre style="text-align:left;background:var(--plan-bg);border-radius:10px;padding:12px 14px;font:13px/1.6 ui-monospace,Menlo,monospace;overflow-x:auto;margin:16px 0 0">' + d.doctor.map(esc).join("\n") + "</pre>";
+        return h + "</div>";
+      }
+      var WIZARD = [
+        "Android Studio उघडेल. 'Import settings' विचारलं तर <b>Do not import</b> निवडा आणि <b>OK</b> दाबा.",
+        "Google ला usage data पाठवायचा का असं विचारलं तर <b>Don't send</b> दाबा.",
+        "Welcome screen: <b>Next</b> दाबा.",
+        "Install Type: <b>Standard</b> निवडा, मग <b>Next</b>.",
+        "Verify Settings: <b>Next</b> दाबा.",
+        "License Agreement: डावीकडची प्रत्येक licence निवडा आणि <b>Accept</b> दाबा. मग <b>Finish</b>.",
+        "Download होईपर्यंत थांबा (10–20 मिनिटं). मग <b>Finish</b> दाबा.",
+        "झालं! आता chat मध्ये Claude ला <b>झालं</b> सांगा.",
+      ];
+      var wizardAt = 0;
+      try { wizardAt = parseInt(localStorage.getItem("signal-wizard-step") || "0", 10) || 0; } catch (e) {}
+      function wizardCard() {
+        var i = Math.min(wizardAt, WIZARD.length - 1);
+        var h = '<div class="card action" id="wizard-card"><div class="step">तुमची स्टेप · ' + (i + 1) + " / " + WIZARD.length + "</div>";
+        h += "<h3>Android Studio Setup Wizard</h3><p style=\"margin:0;font-size:18px\">" + WIZARD[i] + "</p>";
+        if (i < WIZARD.length - 1) h += '<button class="big-btn" id="wizard-next" type="button">झालं → पुढची स्टेप</button>';
+        h += '<p class="muted" style="margin:10px 0 0;text-align:center">एका वेळी एक click. Mac ने password मागितला तर तो फक्त त्या window मध्ये टाका.</p>';
+        return h + "</div>";
+      }
+      function choiceCard(id, title, text, yes, no, after) {
+        var picked = null;
+        try { picked = localStorage.getItem("signal-" + id); } catch (e) {}
+        var h = '<div class="card action" id="' + id + '-card"><div class="step">तुमची स्टेप</div><h3>' + title + "</h3>";
+        h += '<p style="margin:0">' + text + "</p>";
+        if (picked) h += '<p class="after">' + after.replace("{x}", picked === "yes" ? yes : no) + "</p>";
+        else {
+          h += '<button class="big-btn" type="button" data-choice="' + id + ':yes">' + yes + "</button>";
+          if (no) h += '<button class="big-btn" type="button" style="background:var(--plan-bg);color:var(--ink)" data-choice="' + id + ':no">' + no + "</button>";
+        }
+        return h + "</div>";
+      }
+      function installCard(ins) {
+        var steps = STEPS[ins.tool] || STEPS.flutter;
+        var name = NAMES[ins.tool] || "Flutter";
+        var at = steps.map(function (s) { return s[0]; }).indexOf(ins.stage);
+        var h = '<div class="card action" id="install-card"><div class="step">Install स्टेप</div>';
+        h += "<h3>" + (ins.stage === "done" ? name + " install झालं ✓" : name + " install करतोय…") + "</h3>";
+        h += '<p style="margin:0">' + esc(ins.message || "") + "</p>";
+        h += '<ul class="steps">';
+        steps.forEach(function (s, i) {
+          var cls = ins.stage === "done" || i < at ? "done" : i === at && !ins.error ? "now" : "todo";
+          var dot = cls === "done" ? "✓" : cls === "now" ? '<span class="spinner" style="margin:0"></span>' : String(i + 1);
+          h += '<li class="' + cls + '"><span class="dot">' + dot + "</span><div style=\"flex:1\">" + s[1];
+          if (s[0] === "download" && i === at && ins.percent != null && !ins.error)
+            h += ' <span class="muted">' + ins.percent + '%</span><div class="bar"><i style="width:' + ins.percent + '%"></i></div>';
+          h += "</div></li>";
+        });
+        h += "</ul>";
+        if (ins.error) h += '<p class="err">' + esc(ins.message) + "</p>";
+        else if (ins.stage !== "done") h += '<p class="muted" style="margin:10px 0 0">लॅपटॉप चालू ठेवा, इंटरनेट चालू ठेवा, Claude Code बंद करू नका. कुठेही type करायची गरज नाही.</p>';
+        return h + "</div>";
+      }
+      function render(d, force) {
+        var k = JSON.stringify(d);
+        if (k === last && !force) return;
+        last = k;
+        var c = d.counts || {};
+        var rows = d.rows || [];
+        var html = "";
+        var lic = rows.filter(function (r) {
+          return (
+            r.id === "licences" &&
+            r.status === "missing" &&
+            (r.pending || []).length
+          );
+        })[0];
+        if ((d.ask || []).indexOf("phone") >= 0)
+          html += choiceCard("phone", "तुमच्याकडे Android phone आहे का?",
+            "Phone असेल तर app phone वर चालवू: लॅपटॉपवर कमी जागा लागते (14 GB). नसेल तर virtual phone (emulator) वापरू: 22 GB लागते.",
+            "हो, Android phone आहे", "नाही", "तुम्ही निवडलं: <b>{x}</b>. आता chat मध्ये Claude ला तेच सांगा.");
+        var studioRow = rows.filter(function (r) { return r.id === "studio"; })[0];
+        if (studioRow && studioRow.status === "missing" && !d.install && d.os === "mac")
+          html += choiceCard("terms-studio", "Android Studio च्या अटी accept करा",
+            'Download करण्याआधी Google च्या अटी accept कराव्या लागतात. <a href="https://developer.android.com/studio/terms" target="_blank" style="color:var(--accent)">पूर्ण अटी वाचा ↗</a>',
+            "मी accept करतो", "", "✓ तुम्ही accept केलं. आता chat मध्ये Claude विचारेल \"card वर accept केलं का?\" तिथे <b>हो</b> लिहा.");
+        if (d.install && d.install.tool === "studio" && d.install.stage === "wizard" && !d.install.error) html += wizardCard();
+        var phoneRow = rows.filter(function (r) { return r.id === "phone"; })[0];
+        if (phoneRow && phoneRow.status !== "ok") html += phoneCard(phoneRow);
+        var busy = d.install && d.install.stage !== "done";
+        if (d.ready && !busy) html += doneCard(d);
+        else if (d.install) html += installCard(d.install);
+        if (lic) html += licenceCard(lic);
+        var git = rows.filter(function (r) {
+          return r.id === "git";
+        })[0];
+        var head = d.ready ? "सगळं तपासलं: काहीही बाकी नाही" : "तपासणी झाली";
+        html += '<div class="card"><p class="lead">' + head + "</p>";
+        html +=
+          '<div class="summary"><span class="pill ok">✓ ' +
+          (c.ok || 0) +
+          " तयार</span>";
+        if (c.warning)
+          html +=
+            '<span class="pill warning">! ' + c.warning + " लक्ष द्या</span>";
+        html +=
+          '<span class="pill missing">✗ ' +
+          (c.missing || 0) +
+          " बाकी</span></div>";
+        if (d.os === "mac" && git && git.status === "missing")
+          // NOT TESTED: fresh Mac
+          html +=
+            '<p class="note">Mac वर popup आला तर <b>Install</b> दाबा. मग इथे परत या.</p>';
+        html += '<ul class="rows">';
+        rows.forEach(function (r) {
+          html +=
+            '<li class="' +
+            esc(r.status) +
+            '"><span class="mark">' +
+            (MARK[r.status] || "?") +
+            "</span>";
+          html +=
+            '<div><div class="name">' +
+            esc(r.label) +
+            (r.version
+              ? '<span class="ver">' + esc(r.version) + "</span>"
+              : "") +
+            "</div>";
+          html += '<div class="detail">' + esc(r.reason) + "</div>";
+          if (r.tested === false)
+            html += '<div class="untested">Windows: अजून तपासलेलं नाही</div>';
+          html +=
+            '</div><span class="tag">' + (TAG[r.status] || "") + "</span></li>";
+        });
+        html += "</ul>";
+        if (d.tested === false)
+          html +=
+            '<div class="note">हे Windows वरचे checks अजून खऱ्या Windows लॅपटॉपवर तपासलेले नाहीत.</div>';
+        html +=
+          '<p class="muted" style="margin:14px 0 0">फक्त तपासणी. Flutter आणि licences सोडून काहीही install केलेलं किंवा बदललेलं नाही.</p></div>';
+        document.getElementById("app").innerHTML = html;
+        Array.prototype.forEach.call(document.querySelectorAll("[data-choice]"), function (b) {
+          b.onclick = function () {
+            var kv = b.getAttribute("data-choice").split(":");
+            try { localStorage.setItem("signal-" + kv[0], kv[1]); } catch (e) {}
+            render(d, true);
+          };
+        });
+        var pn = document.getElementById("phone-next");
+        if (pn) pn.onclick = function () {
+          phoneAt += 1;
+          try { localStorage.setItem("signal-phone-step", String(phoneAt)); } catch (e) {}
+          render(d, true);
+        };
+        var wn = document.getElementById("wizard-next");
+        if (wn) wn.onclick = function () {
+          wizardAt += 1;
+          try { localStorage.setItem("signal-wizard-step", String(wizardAt)); } catch (e) {}
+          render(d, true);
+        };
+        var btn = document.getElementById("accept-btn");
+        if (btn && lic)
+          btn.onclick = function () {
+            var ids = lic.pending.map(function (p) {
+              return p.id;
+            });
+            clicked[key(ids)] = true;
+            try {
+              localStorage.setItem(key(ids), "1");
+            } catch (e) {}
+            render(d, true);
+          };
+        try {
+          document.getElementById("when").textContent =
+            "तपासलं: " + new Date(d.checkedOn).toLocaleString("mr-IN");
+        } catch (e) {}
+      }
+      function load() {
+        var s = document.createElement("script");
+        s.src = "setup-check.js?t=" + Date.now();
+        s.onload = function () {
+          if (window.SIGNAL_SETUP) render(window.SIGNAL_SETUP);
+          s.remove();
+        };
+        s.onerror = function () {
+          s.remove();
+        };
+        document.head.appendChild(s);
+      }
+      load();
+      setInterval(load, 3000);
+    </script>
+  </body>
+</html>

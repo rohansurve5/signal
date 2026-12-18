@@ -1,0 +1,56 @@
+# Signal strict analysis for Flutter apps.
+#
+# New apps: copy this file as it is.
+# Existing apps: don't swap it in during an unrelated task. It can raise hundreds of findings at
+# once. Propose it as its own build step, then fix the findings or switch single rules off with a
+# written reason next to each one.
+#
+# `flutter analyze` must report "No issues found!". Silencing one line needs a written reason on
+# the line above it:   // reason: <why this one is safe>
+#                      // ignore: rule_name
+
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    # Promoted to errors: each one has hidden a real bug in a shipped app.
+    unawaited_futures: error
+    use_build_context_synchronously: error
+    avoid_dynamic_calls: error
+    dead_code: warning
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "**/*.mocks.dart"
+    - "build/**"
+
+linter:
+  rules:
+    # Async and resources
+    - unawaited_futures
+    - cancel_subscriptions
+    - close_sinks
+    - avoid_void_async
+    - unnecessary_await_in_return
+    # Types and nulls
+    - always_declare_return_types
+    - avoid_dynamic_calls
+    - avoid_returning_null_for_void
+    - only_throw_errors
+    - test_types_in_equals
+    - throw_in_finally
+    # Readable code
+    - prefer_final_locals
+    - prefer_final_in_for_each
+    - prefer_const_constructors
+    - prefer_const_declarations
+    - directives_ordering
+    - use_super_parameters
+    - sort_child_properties_last
+    # Shipping
+    - avoid_print
+    - avoid_slow_async_io

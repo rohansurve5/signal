@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="mr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Signal Setup</title>
+    <!--
+  Static mockup of the /signal-by-rohan:setup screen. Design only: no data, no commands.
+  Same tokens as signal/dashboard.html. Add ?state=checking|results|installing|waiting|done to show one state.
+-->
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --card: #ffffff;
+        --ink: #16181d;
+        --muted: #5d6573;
+        --line: #e3e6eb;
+        --accent: #2f5bea;
+        --ok: #157347;
+        --ok-bg: #e3f4ea;
+        --warn: #9a5b00;
+        --warn-bg: #fdf1dc;
+        --plan: #4a5160;
+        --plan-bg: #eceef2;
+        --bad: #b42318;
+        --bad-bg: #fde7e5;
+        --radius: 12px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101216;
+          --card: #181b21;
+          --ink: #eceef2;
+          --muted: #a0a7b4;
+          --line: #2a2f38;
+          --accent: #7c9cff;
+          --ok: #6fd39a;
+          --ok-bg: #173325;
+          --warn: #f2c06b;
+          --warn-bg: #3a2c12;
+          --plan: #b8beca;
+          --plan-bg: #262a32;
+          --bad: #ff9b91;
+          --bad-bg: #3d1a17;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          "Kohinoor Devanagari",
+          "Nirmala UI",
+          "Noto Sans Devanagari",
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 24px 16px 48px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      h1 {
+        font-size: 24px;
+        margin: 0;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin: 0 0 12px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px 18px;
+      }
+      section.state {
+        margin-top: 28px;
+      }
+      .state-label {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 0 0 6px;
+      }
+      .lead {
+        font-size: 20px;
+        font-weight: 650;
+        margin: 0 0 4px;
+      }
+
+      /* rows */
+      ul.rows {
+        list-style: none;
+        margin: 14px 0 0;
+        padding: 0;
+      }
+      ul.rows li {
+        display: grid;
+        grid-template-columns: 34px 1fr auto;
+        gap: 10px;
+        align-items: center;
+        padding: 11px 0;
+        border-top: 1px solid var(--line);
+      }
+      ul.rows li:first-child {
+        border-top: 0;
+      }
+      .mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .ok .mark {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .bad .mark {
+        background: var(--bad-bg);
+        color: var(--bad);
+      }
+      .wait .mark {
+        background: var(--plan-bg);
+        color: var(--plan);
+      }
+      .busy .mark {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .skip .mark {
+        background: var(--plan-bg);
+        color: var(--muted);
+      }
+      .name {
+        font-weight: 600;
+      }
+      .detail {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .bad .detail {
+        color: var(--bad);
+      }
+      .tag {
+        font-size: 12px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .ok .tag {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .bad .tag {
+        background: var(--bad-bg);
+        color: var(--bad);
+      }
+      .busy .tag {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .wait .tag,
+      .skip .tag {
+        background: var(--plan-bg);
+        color: var(--plan);
+      }
+      .skip .name {
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .spinner {
+        width: 16px;
+        height: 16px;
+        border: 2.5px solid var(--line);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation: none;
+        }
+      }
+
+      .bar {
+        height: 8px;
+        background: var(--line);
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 6px;
+      }
+      .bar > i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+        border-radius: 999px;
+      }
+      .summary {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .pill {
+        font-size: 14px;
+        padding: 4px 12px;
+        border-radius: 999px;
+      }
+      .pill.ok {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .pill.bad {
+        background: var(--bad-bg);
+        color: var(--bad);
+      }
+
+      /* action card */
+      .action {
+        border: 2px solid var(--accent);
+      }
+      .action .step {
+        font-size: 13px;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .action h3 {
+        font-size: 24px;
+        margin: 4px 0 6px;
+      }
+      .dialog {
+        margin: 16px auto 8px;
+        max-width: 360px;
+        background: #ececec;
+        color: #1d1d1f;
+        border-radius: 12px;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+        padding: 18px 18px 14px;
+        text-align: center;
+        font-size: 13px;
+      }
+      .dialog .icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: #8e8e93;
+        margin: 0 auto 10px;
+      }
+      .dialog b {
+        display: block;
+        font-size: 14px;
+        margin-bottom: 6px;
+      }
+      .dialog .btns {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .dialog .btn {
+        padding: 4px 14px;
+        border-radius: 6px;
+        background: #fff;
+        border: 1px solid #c7c7cc;
+      }
+      .dialog .btn.primary {
+        background: #0a64ff;
+        color: #fff;
+        border-color: #0a64ff;
+        position: relative;
+      }
+      .dialog .btn.primary::after {
+        content: "";
+        position: absolute;
+        inset: -9px -11px;
+        border: 3px solid #e5484d;
+        border-radius: 12px;
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        50% {
+          transform: scale(1.08);
+          opacity: 0.6;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dialog .btn.primary::after {
+          animation: none;
+        }
+      }
+      .hand {
+        text-align: right;
+        max-width: 360px;
+        margin: 0 auto;
+        font-size: 14px;
+        color: #e5484d;
+        font-weight: 600;
+      }
+      .done-btn {
+        display: block;
+        width: 100%;
+        margin-top: 16px;
+        padding: 14px;
+        font: inherit;
+        font-size: 18px;
+        font-weight: 650;
+        color: #fff;
+        background: var(--accent);
+        border: 0;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .help {
+        margin-top: 10px;
+        font-size: 14px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      /* all done */
+      .hero {
+        text-align: center;
+        padding: 28px 18px;
+      }
+      .big-ok {
+        width: 76px;
+        height: 76px;
+        border-radius: 50%;
+        margin: 0 auto 12px;
+        display: grid;
+        place-items: center;
+        font-size: 40px;
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .hero h3 {
+        font-size: 30px;
+        margin: 0 0 6px;
+      }
+      pre.doctor {
+        text-align: left;
+        background: var(--plan-bg);
+        border-radius: 10px;
+        padding: 12px 14px;
+        font:
+          13px/1.6 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+        overflow-x: auto;
+        margin: 16px 0 0;
+      }
+      pre.doctor .g {
+        color: var(--ok);
+      }
+      pre.doctor .s {
+        color: var(--muted);
+      }
+
+      body.one section.state {
+        display: none;
+      }
+      body.one section.state.show {
+        display: block;
+      }
+      body.one .state-label {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Signal · लॅपटॉप तयारी</h1>
+        <span class="muted">Mockup · कोणतीही खरी माहिती नाही</span>
+      </header>
+
+      <!-- 1. Checking -->
+      <section class="state" id="checking">
+        <p class="state-label">State 1 · Checking…</p>
+        <div class="card">
+          <p class="lead">तुमचा लॅपटॉप तपासतोय…</p>
+          <p class="muted">काहीही बदलत नाही. फक्त बघतोय काय आधीच आहे.</p>
+          <ul class="rows">
+            <li class="ok">
+              <span class="mark">✓</span>
+              <div>
+                <div class="name">लॅपटॉप</div>
+                <div class="detail">
+                  macOS 15 · Apple chip · 64 GB जागा मोकळी
+                </div>
+              </div>
+              <span class="tag">ठीक</span>
+            </li>
+            <li class="ok">
+              <span class="mark">✓</span>
+              <div>
+                <div class="name">Git</div>
+                <div class="detail">2.50.1</div>
+              </div>
+              <span class="tag">आहे</span>
+            </li>
+            <li class="busy">
+              <span class="mark"><span class="spinner"></span></span>
+              <div>
+                <div class="name">Flutter SDK</div>
+                <div class="detail">तपासतोय…</div>
+              </div>
+              <span class="tag">…</span>
+            </li>
+            <li class="wait">
+              <span class="mark">·</span>
+              <div><div class="name">Android Studio</div></div>
+              <span class="tag">पुढे</span>
+            </li>
+            <li class="wait">
+              <span class="mark">·</span>
+              <div>
+                <div class="name">Android SDK + Command-line Tools</div>
+              </div>
+              <span class="tag">पुढे</span>
+            </li>
+            <li class="wait">
+              <span class="mark">·</span>
+              <div><div class="name">Android licences</div></div>
+              <span class="tag">पुढे</span>
+            </li>
+            <li class="wait">
+              <span class="mark">·</span>
+              <div><div class="name">Java</div></div>
+              <span class="tag">पुढे</span>
+            </li>
+            <li class="wait">
+              <span class="mark">·</span>
+              <div><div class="name">Emulator + virtual phone</div></div>
+              <span class="tag">पुढे</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 2. Results -->
+      <section class="state" id="results">
+        <p class="state-label">State 2 · Results</p>
+        <div class="card">
+          <p class="lead">तपासणी झाली</p>
+          <div class="summary">
+            <span class="pill ok">✓ 3 तयार</span
+            ><span class="pill bad">✗ 5 बाकी</span>
+          </div>
+          <ul class="rows">
+            <li class="ok">
+              <span class="mark">✓</span>
+              <div>
+                <div class="name">लॅपटॉप</div>
+                <div class="detail">
+                  macOS 15 · Apple chip · 64 GB मोकळी जागा (22 GB लागते)
+                </div>
+              </div>
+              <span class="tag">ठीक</span>
+            </li>
+            <li class="ok">
+              <span class="mark">✓</span>
+              <div>
+                <div class="name">Git</div>
+                <div class="detail">2.50.1</div>
+              </div>
+              <span class="tag">आहे</span>
+            </li>
+            <li class="bad">
+              <span class="mark">✗</span>
+              <div>
+                <div class="name">Flutter SDK</div>
+                <div class="detail">
+                  नाही. मी स्वतः install करतो, तुम्हाला काही करायचं नाही.
+                </div>
+              </div>
+              <span class="tag">बाकी</span>
+            </li>
+            <li class="bad">
+              <span class="mark">✗</span>
+              <div>
+                <div class="name">Android Studio</div>
+                <div class="detail">
+                  नाही. एक-दोन बटनं तुम्हाला दाबावी लागतील.
+                </div>
+              </div>
+              <span class="tag">बाकी</span>
+            </li>
+            <li class="bad">
+              <span class="mark">✗</span>
+              <div>
+                <div class="name">Android SDK + Command-line Tools</div>
+                <div class="detail">Android Studio नंतर</div>
+              </div>
+              <span class="tag">बाकी</span>
+            </li>
+            <li class="bad">
+              <span class="mark">✗</span>
+              <div>
+                <div class="name">Android licences</div>
+                <div class="detail">तुमचं accept लागेल</div>
+              </div>
+              <span class="tag">बाकी</span>
+            </li>
+            <li class="ok">
+              <span class="mark">✓</span>
+              <div>
+                <div class="name">Java</div>
+                <div class="detail">Android Studio सोबत येतो</div>
+              </div>
+              <span class="tag">ठीक</span>
+            </li>
+            <li class="bad">
+              <span class="mark">✗</span>
+              <div>
+                <div class="name">Emulator + virtual phone</div>
+                <div class="detail">शेवटी</div>
+              </div>
+              <span class="tag">बाकी</span>
+            </li>
+          </ul>
+          <p class="muted" style="margin: 14px 0 0">
+            एका वेळी एक. एकूण अंदाजे 45–90 मिनिटं (इंटरनेटवर अवलंबून).
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. Installing -->
+      <section class="state" id="installing">
+        <p class="state-label">State 3 · Installing</p>
+        <div class="card">
+          <p class="lead">Flutter install करतोय…</p>
+          <p class="muted">
+            लॅपटॉप चालू ठेवा आणि इंटरनेट चालू ठेवा. Claude Code बंद करू नका.
+          </p>
+          <ul class="rows">
+            <li class="ok">
+              <span class="mark">✓</span>
+              <div>
+                <div class="name">Git</div>
+                <div class="detail">2.50.1</div>
+              </div>
+              <span class="tag">आहे</span>
+            </li>
+            <li class="busy">
+              <span class="mark"><span class="spinner"></span></span>
+              <div>
+                <div class="name">Flutter SDK</div>
+                <div class="detail">
+                  डाउनलोड: 620 MB पैकी 384 MB · अंदाजे 4 मिनिटं
+                </div>
+                <div class="bar"><i style="width: 62%"></i></div>
+              </div>
+              <span class="tag">62%</span>
+            </li>
+            <li class="wait">
+              <span class="mark">2</span>
+              <div><div class="name">Android Studio</div></div>
+              <span class="tag">पुढे</span>
+            </li>
+            <li class="wait">
+              <span class="mark">3</span>
+              <div>
+                <div class="name">Android SDK + Command-line Tools</div>
+              </div>
+              <span class="tag">पुढे</span>
+            </li>
+            <li class="wait">
+              <span class="mark">4</span>
+              <div><div class="name">Android licences</div></div>
+              <span class="tag">पुढे</span>
+            </li>
+            <li class="wait">
+              <span class="mark">5</span>
+              <div><div class="name">Emulator + virtual phone</div></div>
+              <span class="tag">पुढे</span>
+            </li>
+          </ul>
+          <p class="muted" style="margin: 14px 0 0">
+            इंटरनेट गेलं तरी काळजी नको: पुन्हा सुरू केल्यावर जिथे थांबलं तिथून
+            पुढे.
+          </p>
+        </div>
+      </section>
+
+      <!-- 4. Waiting for you -->
+      <section class="state" id="waiting">
+        <p class="state-label">State 4 · Waiting for you</p>
+        <div class="card action">
+          <div class="step">तुमची पाळी · 3 पैकी 1</div>
+          <h3>हे बटन दाबा</h3>
+          <p style="margin: 0">
+            स्क्रीनवर एक छोटी खिडकी आली आहे. त्यात निळं <b>Install</b> बटन दाबा.
+          </p>
+          <div
+            class="dialog"
+            aria-label="Picture of the macOS dialog with the Install button circled"
+          >
+            <div class="icon"></div>
+            <b>The "git" command requires the command line developer tools.</b>
+            Would you like to install the tools now?
+            <div class="btns">
+              <span class="btn">Get Xcode</span><span class="btn">Not Now</span
+              ><span class="btn primary">Install</span>
+            </div>
+          </div>
+          <div class="hand">↑ हे दाबा</div>
+          <button class="done-btn" type="button">झालं ✓</button>
+          <p class="help">
+            पासवर्ड विचारला तर तो फक्त त्या खिडकीत टाका. Claude ला कधीच सांगू
+            नका.
+          </p>
+        </div>
+      </section>
+
+      <!-- 5. All done -->
+      <section class="state" id="done">
+        <p class="state-label">State 5 · All done</p>
+        <div class="card hero">
+          <div class="big-ok">✓</div>
+          <h3>सगळं तयार आहे</h3>
+          <p class="muted" style="margin: 0">
+            तुमचा लॅपटॉप Flutter ॲप बनवायला तयार आहे. virtual phone एकदा चालू
+            करून पाहिला.
+          </p>
+          <ul class="rows" style="text-align: left">
+            <li class="ok">
+              <span class="mark">✓</span>
+              <div>
+                <div class="name">Flutter</div>
+                <div class="detail">3.38.5 · stable</div>
+              </div>
+              <span class="tag">ठीक</span>
+            </li>
+            <li class="ok">
+              <span class="mark">✓</span>
+              <div>
+                <div class="name">Android toolchain</div>
+                <div class="detail">SDK 36 · licences accept</div>
+              </div>
+              <span class="tag">ठीक</span>
+            </li>
+            <li class="ok">
+              <span class="mark">✓</span>
+              <div>
+                <div class="name">Virtual phone</div>
+                <div class="detail">Signal_Phone · चालू झाला</div>
+              </div>
+              <span class="tag">ठीक</span>
+            </li>
+            <li class="skip">
+              <span class="mark">–</span>
+              <div>
+                <div class="name">Xcode (iPhone)</div>
+                <div class="detail">या कोर्ससाठी लागत नाही</div>
+              </div>
+              <span class="tag">लागत नाही</span>
+            </li>
+          </ul>
+          <pre
+            class="doctor"
+          ><span class="g">[✓]</span> Flutter (Channel stable, 3.38.5)
+<span class="g">[✓]</span> Android toolchain - develop for Android devices (Android SDK version 36.0.0)
+<span class="g">[✓]</span> Connected device (1 available)
+<span class="g">[✓]</span> Network resources
+<span class="s">[–] Xcode: या कोर्ससाठी लागत नाही</span></pre>
+          <p style="margin: 16px 0 0">
+            पुढचं पाऊल: Claude Code मध्ये पहिला धडा उघडा.
+          </p>
+        </div>
+      </section>
+    </main>
+    <script>
+      try {
+        var s = new URLSearchParams(location.search).get("state");
+        var el = s && document.getElementById(s);
+        if (el) {
+          document.body.classList.add("one");
+          el.classList.add("show");
+        }
+      } catch (e) {}
+    </script>
+  </body>
+</html>

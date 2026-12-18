@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plant Club Tracker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications"]}</script>
+<style>body { font-family: Inter, sans-serif; }</style>
+</head>
+<body>
+<header><h1>Plant Club Tracker</h1> <span id="version">v1.2.0</span></header>
+<form id="add">
+  <input id="plant" placeholder="Plant name">
+  <input id="photo" type="file" accept="image/png,image/jpeg">
+  <button>Add swap</button>
+</form>
+<ul id="list"></ul>
+<p id="summary"></p>
+<button id="summarise">Summarise with Claude</button>
+<button id="remind">Email a reminder</button>
+<button id="export">Export a backup</button>
+<button id="wipe">Delete everything I added</button>
+<script>
+const MAX_PHOTO_BYTES = 2000000;
+let db = null, me = null, ai = null, mcp = null, files = null, desktop = null;
+
+function esc(s) {
+  return String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+function loadTab() { try { return localStorage.getItem("plant-club-tab") || "all"; } catch (e) { return "all"; } }
+function saveTab(t) { try { localStorage.setItem("plant-club-tab", t); } catch (e) { /* storage blocked */ } }
+
+async function start() {
+  db = await claude.use("db");
+  const user = await claude.use("user");
+  ai = await claude.use("sample");
+  mcp = await claude.use("mcp");
+  files = await claude.use("downloads");
+  desktop = await claude.use("desktop");
+  me = user ? await user.id() : null;
+  if (db) db.collection("swaps").onSnapshot(render);
+}
+
+function render(snap) {
+  const rows = snap.docs.map(d => d.data());
+  document.getElementById("list").innerHTML = rows.map(r =>
+    `<li>${esc(r.plant)} · ${r.many ? "many" : "one"}</li>`).join("");
+}
+
+document.getElementById("add").onsubmit = async (e) => {
+  e.preventDefault();
+  const photo = document.getElementById("photo").files[0];
+  if (photo && photo.size > MAX_PHOTO_BYTES) { alert("Photo too big (2 MB max)"); return; }
+  if (!db) return;
+  await db.collection("swaps").doc(String(Date.now())).set({plant: document.getElementById("plant").value, by: me});
+  notifyDone();
+};
+
+async function saveNote(words) {
+  if (db && me) await db.doc("data/users/" + me + "/notes/latest").set({words});
+}
+
+document.getElementById("summarise").onclick = async () => {
+  if (!ai) return;
+  const names = [...document.querySelectorAll("#list li")].map(li => li.textContent).slice(0, 20);
+  const answer = await ai("Summarise these plant swaps in one line: " + names.join(", "));
+  document.getElementById("summary").textContent = answer.text;
+};
+
+document.getElementById("remind").onclick = async () => {
+  if (!mcp) return;
+  if (!confirm("Send the reminder email to the club now?")) return;
+  await mcp.callTool("Mail", "send_message", {to: "club@example.com", subject: "Swap day", body: "See you Saturday."});
+};
+
+document.getElementById("export").onclick = async () => {
+  if (!db || !files) return;
+  const snap = await db.collection("swaps").get();
+  await files.save({filename: "plant-club-backup.json", data: JSON.stringify(snap.docs.map(d => d.data()))});
+};
+
+document.getElementById("wipe").onclick = async () => {
+  if (!db || !confirm("Delete everything you added? This cannot be undone.")) return;
+  const mine = await db.collection("swaps").where("by", "==", me).get();
+  for (const d of mine.docs) await d.ref.delete();
+};
+
+function notifyDone() {
+  if (desktop && desktop.notification) desktop.notification.show({title: "Swap saved"});
+}
+
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head>
+<title>Bike Repair Queue</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="http://cdn.example.net/helpers.js"></script>
+</head>
+<body>
+<h1>Bike Repair Queue</h1>
+<input id="name" placeholder="Customer name">
+<input id="pic" type="file">
+<div id="queue"></div>
+<div id="tip"></div>
+<script>
+let db, ai, mcp;
+async function start() {
+  db = await claude.use("db");
+  ai = await claude.use("sample");
+  mcp = await claude.use("mcp");
+}
+function remember(rows) { localStorage.setItem("customers", JSON.stringify(rows)); }
+function show(rows) {
+  document.getElementById("queue").innerHTML = rows.map(r => `<p>${r.name}</p>`).join("");
+}
+async function tip() {
+  const reply = await ai("Write a repair tip for: " + JSON.stringify(window.allCustomers));
+  document.getElementById("tip").innerHTML = reply.text;
+}
+async function removeTicket(id) {
+  await mcp.callTool("Tickets", "delete_ticket", {id});
+}
+function total(expr) { return eval(expr); }
+start();
+</script>
+</body>
+</html>

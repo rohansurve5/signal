@@ -1,0 +1,1 @@
+{"capabilities": {"db": {}, "sample": {}, "mcp": {"servers": [{"server": "Tickets", "tools": ["delete_ticket", "list_tickets"]}]}, "room": {}}}

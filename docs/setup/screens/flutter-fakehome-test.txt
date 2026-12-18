@@ -1,0 +1,24 @@
+Flutter install, fake-home test, 2026-11-20 (macOS 26.5.2, Apple chip). Real download, fake HOME, clean PATH.
+Paths: the fake home is shown as <fakehome>, the repo as <repo>.
+
+1. Check in fake home before: ✗ Flutter SDK — Flutter नाही. मी स्वतः install करेन, तुम्हाला काही करायचं नाही.
+
+2. install_flutter.py (20:53:31 → 20:56:25, exit 0):
+[download] Flutter download करतोय… 0%
+[download] Flutter download करतोय… 100%
+[checksum] Download झालेली file बरोबर आहे का ते तपासतोय…
+[unzip] Unzip करतोय…
+[path] PATH मध्ये Flutter जोडतोय (.zprofile)…
+[firstrun] Flutter पहिल्यांदा चालवतोय. थोडा वेळ लागेल…
+[done] Flutter 3.50.1 install झालं. नवीन Terminal मध्ये flutter चालेल. 100%
+Flutter 3.50.1 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision ae9b586f34 (2 days ago) • 2026-11-18 17:01:07 -0800
+PATH block: added in <fakehome>/.zprofile
+
+3. sha256 of the zip = release list: 872883d49965e0cc1d8e477d2d87f2f45930d13f94b34889e53783586f04c715 (match)
+4. Fresh login shell in the fake home: command -v flutter → <fakehome>/develop/flutter/bin/flutter; flutter --version → Flutter 3.50.1 • channel stable
+5. Row after: ✓ Flutter SDK 3.50.1 · stable; install stage done
+6. Second run: exit 4, '<fakehome>/develop/flutter आधीच आहे…'; blocks in .zprofile: 1
+7. --undo: 'PATH block: restored'; .zprofile 0 bytes (Signal had created it); flutter no longer on PATH; develop/flutter left in place
+8. Real account (~/.zprofile, ~/.zshrc md5, ~/.bash_profile, ~/develop, backup file): identical before and after
+Disk: zip 2.0 GB + SDK 4.0 GB in the fake home (scratchpad, cleared on reboot)
