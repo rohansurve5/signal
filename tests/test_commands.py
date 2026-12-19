@@ -58,3 +58,22 @@ class Commands(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EmulatorFallback(unittest.TestCase):
+    """No phone connected: the build and UI steps use the emulator on their own (start it if off)."""
+
+    def read(self, rel):
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_flutter_rule_says_use_the_emulator_without_asking(self):
+        text = self.read("skills/signal-flutter/SKILL.md")
+        self.assertIn("No phone connected", text)
+        self.assertIn("use the emulator on your own", text)
+
+    def test_phone_testing_has_the_start_steps(self):
+        text = self.read("skills/signal-flutter/references/phone-testing.md")
+        for step in ("flutter emulators --launch", "sys.boot_completed", "setup_device.py emulator",
+                     "flutter run -d <serial>"):
+            self.assertIn(step, text)

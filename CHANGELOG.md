@@ -2,6 +2,16 @@
 
 All notable changes to Signal. Versions follow [semver](https://semver.org). The top version must match `.claude-plugin/plugin.json` (the validator checks this).
 
+## [1.2.1] - 2026-12-19
+
+### Changed
+
+- **No phone connected: the emulator, automatically.** For a build step, a UI check or a screenshot,
+  `signal-flutter` now uses the emulator without asking when `adb devices -l` shows no real phone:
+  use a running one, else start one (`flutter emulators --launch`, wait for `sys.boot_completed`),
+  else make one with setup's `setup_device.py emulator`. Real-phone checks (Play install, billing,
+  real notifications) and releases still ask for the phone.
+
 ## [1.2.0] - 2026-12-18
 
 Fixes from a full off-camera dry run (an 8-screen cash book: brief → plan → design → theme + Home → scan).

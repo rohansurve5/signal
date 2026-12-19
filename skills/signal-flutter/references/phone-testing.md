@@ -17,10 +17,23 @@ adb -s <serial> shell wm size     # screen size;  wm density  for the density
   routine first run (which needs no extra file: this one is for device checks). A **real phone is
   required** for phone checks (Play install, billing, real notifications, camera, phone-only bugs)
   and **before any release**.
-- If **no** device is connected and the step allows an emulator, start one
-  (`flutter emulators --launch <id>`). If the check needs a real phone and only an emulator is
-  attached (or nothing), ask: one instruction, such as "Plug in your phone and tap Allow on the
-  USB debugging prompt". Don't report an emulator run as the phone check.
+- If the check needs a real phone and only an emulator is attached (or nothing), ask: one
+  instruction, such as "Plug in your phone and tap Allow on the USB debugging prompt". Don't report
+  an emulator run as the phone check.
+
+### No phone: the emulator, automatically
+
+For a build step, a UI check or a screenshot, when `adb devices -l` shows no real phone, use the
+emulator without asking (say so in one line: "No phone connected, so I'm using the emulator"):
+
+1. Already running (a `emulator-5554`-style serial in `adb devices -l`): use it.
+2. Off: `flutter emulators` lists them; start one with `flutter emulators --launch <id>` (Signal
+   setup makes `student_phone`). Wait until `adb -s <serial> shell getprop sys.boot_completed`
+   prints `1` (first start 1–5 minutes).
+3. None exists: run the setup skill's `scripts/setup_device.py emulator` (it downloads the arm64 /
+   x86_64 image for the newest installed Android, makes `student_phone`, starts it and waits).
+4. Then `flutter run -d <serial>` (or `adb -s <serial> install -r <apk>`), and name the device in the
+   report: "Pixel 7 emulator, Android <version>".
 - Say which device was used in every report: model, Android version, emulator or real phone.
 
 ## Install and run

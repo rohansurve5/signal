@@ -46,7 +46,9 @@ Rule #1 covers structure and patterns, not old APIs: hard rule 1 below wins for 
 7. **The phone**: drive it yourself with adb, show screenshots as proof, and report any phone
    setting change in the same message (`references/phone-testing.md`). **An emulator is fine for
    setup and UI steps. A real phone is required for phone checks and before any release**; if
-   only an emulator is attached for those, ask the owner to plug in the phone.
+   only an emulator is attached for those, ask the owner to plug in the phone. **No phone connected
+   for a build or UI step: use the emulator on your own** (start it if it is off; never ask first),
+   as `references/phone-testing.md` "No phone: the emulator" says.
 8. **The owner only presses the final button** in Play Console ("Send for review", "Start rollout").
 9. **A golden lock changes only after the owner's explicit "yes" in the chat** for that output,
    even when the change looks intended (a new font, a fixed typo). The commit message records it:
